@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  avatar       String?
+  passwordHash String?
+  googleId     String?  @unique
+  role         String   @default("user")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedWorkspaces  Workspace[]
+  memberships      WorkspaceMember[]
+  documents        Document[]
+  queries          Query[]
+  reports          Report[]
+  activityLogs     ActivityLog[]
+}
+
+model Workspace {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  color       String   @default("#3B82F6")
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner          User               @relation(fields: [ownerId], references: [id])
+  members        WorkspaceMember[]
+  documents      Document[]
+  queries        Query[]
+  knowledgeNodes KnowledgeNode[]
+  knowledgeEdges KnowledgeEdge[]
+  activityLogs   ActivityLog[]
+  reports        Report[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        String   @default("viewer")
+  joinedAt    DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Document {
+  id              String   @id @default(uuid())
+  name            String
+  type            String
+  size            Int
+  pages           Int      @default(0)
+  status          String   @default("pending")
+  confidenceScore Float?
+  tags            String   @default("[]")
+  s3Key           String?
+  workspaceId     String
+  uploadedById    String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  uploadedBy   User            @relation(fields: [uploadedById], references: [id])
+  chunks       DocumentChunk[]
+  citations    Citation[]
+  processingStages ProcessingStage[]
+}
+
+model DocumentChunk {
+  id         String @id @default(uuid())
+  documentId String
+  content    String
+  chunkIndex Int
+  pageNumber Int?
+  metadata   String @default("{}")
+  embedding  String @default("[]")
+
+  document  Document   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  citations Citation[]
+}
+
+model ProcessingStage {
+  id          String   @id @default(uuid())
+  documentId  String
+  stage       String
+  status      String   @default("pending")
+  progress    Int      @default(0)
+  duration    Int?
+  logs        String   @default("[]")
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, stage])
+}
+
+model Query {
+  id            String   @id @default(uuid())
+  question      String
+  answer        String?
+  confidence    Float?
+  sourcesUsed   Int      @default(0)
+  chunksRetrieved Int    @default(0)
+  retrievalTime Int?
+  tokenUsage    Int?
+  searchMode    String   @default("semantic")
+  workspaceId   String
+  userId        String
+  createdAt     DateTime @default(now())
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id])
+  citations Citation[]
+}
+
+model Citation {
+  id              String @id @default(uuid())
+  queryId         String
+  documentId      String
+  chunkId         String?
+  relevanceScore  Float
+  highlightedText String?
+  pageNumber      Int?
+  reason          String?
+
+  query    Query          @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  document Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunk    DocumentChunk? @relation(fields: [chunkId], references: [id])
+}
+
+model KnowledgeNode {
+  id          String @id @default(uuid())
+  label       String
+  type        String
+  workspaceId String
+  metadata    String @default("{}")
+
+  workspace    Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  outgoingEdges KnowledgeEdge[] @relation("SourceNode")
+  incomingEdges KnowledgeEdge[] @relation("TargetNode")
+}
+
+model KnowledgeEdge {
+  id           String @id @default(uuid())
+  sourceId     String
+  targetId     String
+  relationship String
+  workspaceId  String
+  weight       Float  @default(1.0)
+
+  source    KnowledgeNode @relation("SourceNode", fields: [sourceId], references: [id], onDelete: Cascade)
+  target    KnowledgeNode @relation("TargetNode", fields: [targetId], references: [id], onDelete: Cascade)
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  action      String
+  details     String?
+  entityType  String?
+  entityId    String?
+  userId      String?
+  workspaceId String?
+  createdAt   DateTime @default(now())
+
+  user      User?      @relation(fields: [userId], references: [id])
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id            String   @id @default(uuid())
+  title         String
+  type          String
+  content       String?
+  format        String   @default("markdown")
+  status        String   @default("generating")
+  workspaceId   String
+  generatedById String
+  createdAt     DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  generatedBy User      @relation(fields: [generatedById], references: [id])
+}
