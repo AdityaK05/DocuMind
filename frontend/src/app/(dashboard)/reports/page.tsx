@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus, FileBarChart, Download, Loader2, CheckCircle2, Clock } from "lucide-react";
-import { mockReports } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import { cn, formatRelativeTime, getReportTypeLabel } from "@/lib/utils";
 import type { ReportType } from "@/types";
 
@@ -14,6 +14,8 @@ const typeColors: Record<ReportType, string> = {
 };
 
 export default function ReportsPage() {
+  const { reports } = useBootstrapData();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -27,7 +29,6 @@ export default function ReportsPage() {
         </button>
       </div>
 
-      {/* Report Types */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {(["executive_summary", "research_report", "compliance_report", "technical_analysis"] as ReportType[]).map((type) => (
           <button
@@ -37,19 +38,18 @@ export default function ReportsPage() {
             <FileBarChart size={18} className="text-slate-400 mb-2 group-hover:text-blue-500 transition-colors" />
             <div className="text-[13px] font-medium text-slate-700">{getReportTypeLabel(type)}</div>
             <div className="text-[11px] text-slate-400 mt-0.5">
-              {mockReports.filter((r) => r.type === type).length} generated
+              {reports.filter((r) => r.type === type).length} generated
             </div>
           </button>
         ))}
       </div>
 
-      {/* Reports List */}
       <div className="bg-white rounded-xl border border-slate-200/80">
         <div className="px-5 py-3.5 border-b border-slate-100">
           <h2 className="text-[13px] font-semibold text-slate-900">All Reports</h2>
         </div>
         <div className="divide-y divide-slate-50">
-          {mockReports.map((report) => (
+          {reports.map((report) => (
             <div key={report.id} className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50/50 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
                 <FileBarChart size={16} className="text-slate-400" />

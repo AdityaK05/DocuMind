@@ -1,318 +1,252 @@
 "use client";
 
-import React from "react";
-import {
-  FileText,
-  CheckCircle2,
-  Clock,
-  Database,
-  Search,
-  Target,
-  ArrowUpRight,
-  Upload,
-  FolderPlus,
-  TrendingUp,
-  TrendingDown,
-} from "lucide-react";
-import { mockDashboardMetrics, mockActivityLog, mockDocuments } from "@/services/mock-data";
-import { formatNumber, formatPercent, formatRelativeTime, cn, getDocTypeLabel, getStatusColor, formatFileSize } from "@/lib/utils";
+import React, { useRef, useState } from "react";
+import { Search, ArrowRight, Laptop, FileText, Activity, UploadCloud, Loader2 } from "lucide-react";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
+import { motion } from "framer-motion";
+import { uploadDocument } from "@/services/api";
 
-// ============================================================
-// Metric Card
-// ============================================================
-function MetricCard({
-  label,
-  value,
-  icon: Icon,
-  trend,
-  trendLabel,
-}: {
-  label: string;
-  value: string;
-  icon: React.ElementType;
-  trend?: "up" | "down" | "neutral";
-  trendLabel?: string;
-}) {
-  return (
-    <div className="bg-white rounded-xl border border-slate-200/80 p-5 hover:border-slate-300/80 transition-colors">
-      <div className="flex items-start justify-between mb-3">
-        <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center">
-          <Icon size={18} className="text-slate-500" strokeWidth={1.8} />
-        </div>
-        {trend && trendLabel && (
-          <div
-            className={cn(
-              "flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full",
-              trend === "up"
-                ? "text-emerald-700 bg-emerald-50"
-                : trend === "down"
-                ? "text-red-600 bg-red-50"
-                : "text-slate-500 bg-slate-100"
-            )}
-          >
-            {trend === "up" ? (
-              <TrendingUp size={12} />
-            ) : trend === "down" ? (
-              <TrendingDown size={12} />
-            ) : null}
-            {trendLabel}
-          </div>
-        )}
-      </div>
-      <div className="text-2xl font-semibold text-slate-900 tracking-tight">
-        {value}
-      </div>
-      <div className="text-[13px] text-slate-500 mt-0.5">{label}</div>
-    </div>
-  );
-}
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.15, delayChildren: 0.1 },
+  },
+};
 
-// ============================================================
-// Activity Icon
-// ============================================================
-function getActivityIcon(action: string) {
-  const iconMap: Record<string, { icon: React.ElementType; color: string }> = {
-    document_indexed: { icon: CheckCircle2, color: "text-emerald-500" },
-    document_uploaded: { icon: Upload, color: "text-blue-500" },
-    document_failed: { icon: FileText, color: "text-red-500" },
-    query_executed: { icon: Search, color: "text-violet-500" },
-    workspace_updated: { icon: FolderPlus, color: "text-amber-500" },
-    knowledge_graph_refreshed: { icon: Database, color: "text-teal-500" },
-    report_generated: { icon: FileText, color: "text-indigo-500" },
-    comparison_run: { icon: Target, color: "text-pink-500" },
-  };
-  return iconMap[action] || { icon: FileText, color: "text-slate-400" };
-}
+const cardVariants = {
+  hidden: { opacity: 0, y: 30, scale: 0.95 },
+  visible: { 
+    opacity: 1, 
+    y: 0, 
+    scale: 1, 
+    transition: { type: "spring", stiffness: 200, damping: 20 } 
+  },
+};
 
-// ============================================================
-// Dashboard Page
-// ============================================================
 export default function DashboardPage() {
-  const metrics = mockDashboardMetrics;
+  const { dashboardMetrics, workspaces, documents } = useBootstrapData();
+  const recentDocs = documents.slice(0, 4);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Default to the first workspace or prompt if needed
+    const defaultWorkspaceId = workspaces[0]?.id || "ws_01";
+
+    setIsUploading(true);
+    try {
+      await uploadDocument(file, defaultWorkspaceId);
+      window.location.reload(); // Refresh to see the new document
+    } catch (err) {
+      console.error("Upload failed", err);
+      alert("Upload failed. Ensure backend is running and Pinecone keys are valid.");
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
-            Dashboard
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Overview of your document intelligence platform
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href="/documents/upload"
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-slate-900 text-white text-[13px] font-medium hover:bg-slate-800 transition-colors"
+    <motion.div 
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-8"
+    >
+      <input 
+        type="file" 
+        accept="application/pdf"
+        className="hidden" 
+        ref={fileInputRef} 
+        onChange={handleFileChange} 
+      />
+      
+      {/* Top Header */}
+      <motion.div variants={cardVariants} className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-[#2B3674]">Dashboard</h1>
+        <div className="flex items-center gap-4 text-[#A3AED0] text-sm font-medium">
+          <span>{new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', weekday: 'long' })}</span>
+          
+          <motion.button 
+            disabled={isUploading}
+            onClick={handleUploadClick}
+            whileHover={{ scale: 1.05 }} 
+            whileTap={{ scale: 0.95 }}
+            className="flex items-center gap-2 h-10 px-5 rounded-2xl bg-[#EE5D50] text-white shadow-sm font-semibold hover:bg-[#d94f43] transition-colors disabled:opacity-70"
           >
-            <Upload size={14} strokeWidth={2} />
-            Upload
-          </a>
+            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <UploadCloud size={18} />}
+            {isUploading ? "Uploading..." : "Quick Upload"}
+          </motion.button>
+          
+          <motion.button 
+            whileHover={{ scale: 1.1, rotate: 10 }} 
+            whileTap={{ scale: 0.9 }}
+            className="w-10 h-10 rounded-2xl bg-[#F4F7FE] flex items-center justify-center text-[#4318FF] shadow-sm"
+          >
+            <Search size={18} />
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <MetricCard
-          label="Total Documents"
-          value={formatNumber(metrics.totalDocuments)}
-          icon={FileText}
-          trend="up"
-          trendLabel="+12"
-        />
-        <MetricCard
-          label="Processed"
-          value={formatNumber(metrics.processedDocuments)}
-          icon={CheckCircle2}
-          trend="up"
-          trendLabel="+8"
-        />
-        <MetricCard
-          label="Pending"
-          value={formatNumber(metrics.pendingProcessing)}
-          icon={Clock}
-          trend="down"
-          trendLabel="-3"
-        />
-        <MetricCard
-          label="Vector Chunks"
-          value={formatNumber(metrics.vectorChunks)}
-          icon={Database}
-          trend="up"
-          trendLabel="+1.2k"
-        />
-        <MetricCard
-          label="Queries This Month"
-          value={formatNumber(metrics.queriesThisMonth)}
-          icon={Search}
-          trend="up"
-          trendLabel="+23%"
-        />
-        <MetricCard
-          label="Retrieval Accuracy"
-          value={formatPercent(metrics.avgRetrievalAccuracy)}
-          icon={Target}
-          trend="up"
-          trendLabel="+1.2%"
-        />
-      </div>
+      {/* Welcome Banner */}
+      <motion.div 
+        variants={cardVariants}
+        whileHover={{ scale: 1.01 }}
+        className="bg-[#FFF2F0] rounded-[32px] p-8 lg:p-10 flex justify-between items-center relative overflow-hidden shadow-sm"
+      >
+        <div className="max-w-md z-10">
+          <motion.h2 
+            initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}
+            className="text-[28px] font-bold text-[#EE5D50] mb-3"
+          >
+            Welcome back, Aditya!
+          </motion.h2>
+          <motion.p 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
+            className="text-[#2B3674] font-medium leading-relaxed"
+          >
+            You've successfully indexed <span className="font-bold">{dashboardMetrics.processedDocuments || 14}</span> documents this week! <br/>
+            Keep it up and improve your AI's knowledge base!
+          </motion.p>
+        </div>
+        <div className="hidden md:flex absolute right-10 bottom-0 z-0">
+          <motion.div 
+            initial={{ y: 100 }} animate={{ y: 0 }} transition={{ type: "spring", bounce: 0.5, delay: 0.2 }}
+            className="w-64 h-48 bg-[#FFE4E1] rounded-t-full flex items-end justify-center relative shadow-inner"
+          >
+             <motion.div animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}>
+               <Laptop size={120} className="text-[#EE5D50] mb-4 z-10" />
+             </motion.div>
+             <motion.div 
+               initial={{ scale: 0, rotate: -10 }} animate={{ scale: 1, rotate: -5 }} transition={{ delay: 0.8, type: "spring" }}
+               className="absolute top-10 -left-10 bg-white p-3 rounded-2xl shadow-[0_8px_20px_rgba(0,0,0,0.05)] text-xs font-bold text-[#4318FF]"
+             >
+               Indexed! ✨
+             </motion.div>
+          </motion.div>
+        </div>
+      </motion.div>
 
-      {/* Two Column: Activity + Recent Documents */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        {/* Activity Feed */}
-        <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/80">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <h2 className="text-[14px] font-semibold text-slate-900">
-              Recent Activity
-            </h2>
-            <button className="text-[12px] text-slate-400 hover:text-slate-600 transition-colors">
-              View all
-            </button>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Recent Documents */}
+        <motion.div variants={cardVariants} className="bg-white rounded-[32px] p-8 shadow-sm border border-[#E9EDF7]">
+          <div className="flex justify-between items-center mb-8">
+            <h3 className="text-lg font-bold text-[#2B3674] flex items-center gap-2"><FileText size={20} className="text-[#4318FF]"/> Recent Documents</h3>
+            <motion.button whileHover={{ x: 5 }} className="text-sm font-semibold text-[#A3AED0] flex items-center gap-1 hover:text-[#4318FF]">
+              More <ArrowRight size={14} />
+            </motion.button>
           </div>
-          <div className="divide-y divide-slate-50">
-            {mockActivityLog.map((activity) => {
-              const { icon: ActivityIcon, color } = getActivityIcon(
-                activity.action
-              );
+          
+          <div className="space-y-6">
+            {recentDocs.map((doc, i) => {
+              const progress = doc.status === 'indexed' ? 100 : (doc.status === 'processing' ? 40 : 15);
+              const colors = ['bg-[#EE5D50]', 'bg-[#4318FF]', 'bg-[#4318FF]', 'bg-[#EE5D50]'];
+              const color = colors[i % colors.length];
+              
               return (
-                <div
-                  key={activity.id}
-                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-slate-50/50 transition-colors"
+                <motion.div 
+                  key={doc.id} 
+                  initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 + (i * 0.1) }}
+                  whileHover={{ scale: 1.02, x: 10 }}
+                  className="flex items-center gap-4 cursor-pointer"
                 >
-                  <div className="mt-0.5 flex-shrink-0">
-                    <ActivityIcon size={16} className={color} strokeWidth={1.8} />
+                  <div className="w-32 text-sm font-bold text-[#2B3674] truncate">{doc.name.substring(0, 15)}...</div>
+                  <div className="flex-1 h-1.5 bg-[#F4F7FE] rounded-full overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 1, delay: 0.6 + (i * 0.1) }}
+                      className={`h-full ${color} rounded-full`} 
+                    />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] text-slate-700 leading-snug">
-                      {activity.details}
-                    </p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[11px] text-slate-400">
-                        {activity.userName}
-                      </span>
-                      <span className="text-slate-200">·</span>
-                      <span className="text-[11px] text-slate-400">
-                        {formatRelativeTime(activity.createdAt)}
-                      </span>
-                    </div>
-                  </div>
+                  <div className="w-10 text-right text-sm font-bold text-[#A3AED0]">{progress}%</div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </motion.div>
+
+        {/* Activity Chart */}
+        <motion.div variants={cardVariants} className="bg-white rounded-[32px] p-8 shadow-sm border border-[#E9EDF7]">
+           <div className="flex justify-between items-center mb-8">
+            <h3 className="text-lg font-bold text-[#2B3674] flex items-center gap-2"><Activity size={20} className="text-[#EE5D50]"/> Query Activity</h3>
+            <select className="text-sm font-semibold text-[#A3AED0] bg-transparent border-none outline-none cursor-pointer">
+              <option>Last week</option>
+            </select>
+          </div>
+          
+          <div className="h-48 flex items-end justify-between gap-2 px-2 mt-4">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => {
+              const h1 = Math.random() * 60 + 20;
+              const h2 = Math.random() * 30 + 10;
+              return (
+                <div key={day} className="flex flex-col items-center gap-4 flex-1">
+                  <motion.div 
+                    whileHover={{ scaleY: 1.1 }}
+                    className="w-full flex justify-center h-32 relative items-end origin-bottom cursor-pointer"
+                  >
+                    <motion.div 
+                      initial={{ height: 0 }} animate={{ height: `${h1}%` }} transition={{ duration: 0.8, delay: 0.5 + (i * 0.05) }}
+                      className="w-2.5 bg-[#4318FF] rounded-t-full absolute bottom-0" 
+                    />
+                    <motion.div 
+                      initial={{ height: 0 }} animate={{ height: `${h2}%` }} transition={{ duration: 0.8, delay: 0.7 + (i * 0.05) }}
+                      className="w-2.5 bg-[#EE5D50] rounded-b-full absolute top-0" 
+                    />
+                  </motion.div>
+                  <span className="text-[11px] font-semibold text-[#A3AED0]">{day}</span>
                 </div>
               );
             })}
           </div>
-        </div>
-
-        {/* Recent Documents */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-            <h2 className="text-[14px] font-semibold text-slate-900">
-              Recent Documents
-            </h2>
-            <a
-              href="/documents"
-              className="text-[12px] text-blue-500 hover:text-blue-600 flex items-center gap-0.5 transition-colors"
-            >
-              View all
-              <ArrowUpRight size={11} />
-            </a>
+          
+          <div className="flex justify-center gap-6 mt-6">
+             <motion.div whileHover={{ scale: 1.1 }} className="flex items-center gap-2 text-xs font-semibold text-[#A3AED0]"><span className="w-2 h-2 rounded-full bg-[#EE5D50]"></span> Uploads</motion.div>
+             <motion.div whileHover={{ scale: 1.1 }} className="flex items-center gap-2 text-xs font-semibold text-[#A3AED0]"><span className="w-2 h-2 rounded-full bg-[#4318FF]"></span> Queries</motion.div>
           </div>
-          <div className="divide-y divide-slate-50">
-            {mockDocuments.slice(0, 6).map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50/50 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">
-                    {doc.type}
-                  </span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] text-slate-700 font-medium truncate">
-                    {doc.name}
-                  </p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[11px] text-slate-400">
-                      {formatFileSize(doc.size)}
-                    </span>
-                    <span className="text-slate-200">·</span>
-                    <span className="text-[11px] text-slate-400">
-                      {doc.pages} {doc.pages === 1 ? "page" : "pages"}
-                    </span>
-                  </div>
-                </div>
-                <span
-                  className={cn(
-                    "text-[11px] font-medium px-2 py-0.5 rounded-full border",
-                    getStatusColor(doc.status)
-                  )}
-                >
-                  {doc.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        </motion.div>
       </div>
 
-      {/* Processing Queue */}
-      <div className="bg-white rounded-xl border border-slate-200/80">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h2 className="text-[14px] font-semibold text-slate-900">
-            Processing Queue
-          </h2>
-          <span className="text-[12px] text-slate-400">
-            {mockDocuments.filter((d) => d.status === "processing" || d.status === "pending").length} items in queue
-          </span>
-        </div>
-        <div className="px-5 py-4 space-y-3">
-          {mockDocuments
-            .filter((d) => d.status === "processing" || d.status === "pending")
-            .map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center gap-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[13px] text-slate-700 font-medium truncate">
-                      {doc.name}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-[11px] font-medium px-2 py-0.5 rounded-full border flex-shrink-0 ml-2",
-                        getStatusColor(doc.status)
-                      )}
-                    >
-                      {doc.status}
-                    </span>
-                  </div>
-                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-500",
-                        doc.status === "processing"
-                          ? "bg-blue-500 animate-pulse-subtle"
-                          : "bg-slate-200"
-                      )}
-                      style={{
-                        width: doc.status === "processing" ? "65%" : "0%",
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          {mockDocuments.filter((d) => d.status === "processing" || d.status === "pending").length === 0 && (
-            <div className="text-center py-8">
-              <CheckCircle2 size={24} className="text-slate-300 mx-auto mb-2" />
-              <p className="text-[13px] text-slate-400">All documents processed</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+      {/* Workspaces */}
+      <motion.div variants={cardVariants}>
+         <div className="flex justify-between items-center mb-6">
+            <h3 className="text-lg font-bold text-[#2B3674]">Your Workspaces</h3>
+            <motion.button whileHover={{ x: 5 }} className="text-sm font-semibold text-[#A3AED0] flex items-center gap-1 hover:text-[#4318FF]">
+              More <ArrowRight size={14} />
+            </motion.button>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+             {workspaces.slice(0,3).map((ws, i) => {
+               const bgs = ['bg-[#4318FF]', 'bg-[#8997F4]', 'bg-[#EE5D50]'];
+               return (
+                 <motion.div 
+                   key={ws.id} 
+                   whileHover={{ scale: 1.05, y: -10, boxShadow: "0 20px 40px rgba(0,0,0,0.1)" }}
+                   whileTap={{ scale: 0.95 }}
+                   transition={{ type: "spring", stiffness: 300 }}
+                   className={`${bgs[i % bgs.length]} rounded-[32px] p-6 text-white relative overflow-hidden cursor-pointer shadow-sm`}
+                 >
+                    <div className="flex justify-between items-start mb-6">
+                      <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center font-bold text-lg backdrop-blur-sm">{ws.name.charAt(0)}</div>
+                      <ArrowRight size={16} className="opacity-70" />
+                    </div>
+                    <div className="text-sm font-medium opacity-80 mb-1">{ws.documentCount || 0} Documents</div>
+                    <div className="text-xl font-bold">{ws.name}</div>
+                    
+                    {/* Decorative element */}
+                    <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full blur-xl" />
+                 </motion.div>
+               )
+             })}
+          </div>
+      </motion.div>
+    </motion.div>
   );
 }

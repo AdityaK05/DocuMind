@@ -44,24 +44,23 @@ export function Header() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 h-14 bg-white/80 backdrop-blur-sm border-b border-slate-200/60 flex items-center justify-between px-6 transition-all duration-200",
+        "sticky top-0 z-30 h-16 bg-white/70 backdrop-blur-xl border-b border-white/70 shadow-[0_1px_0_rgba(15,23,42,0.04)] flex items-center justify-between px-4 sm:px-6 transition-all duration-200",
         sidebarCollapsed ? "ml-[68px]" : "ml-[260px]"
       )}
     >
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-[13px]">
+      <nav className="flex items-center gap-2 text-[13px] overflow-hidden">
         {breadcrumbs.map((crumb, index) => (
           <React.Fragment key={crumb.href}>
             {index > 0 && (
               <ChevronRight
                 size={12}
-                className="text-slate-300"
+                className="text-slate-300 flex-shrink-0"
                 strokeWidth={2}
               />
             )}
             <span
               className={cn(
-                "transition-colors",
+                "transition-colors truncate",
                 index === breadcrumbs.length - 1
                   ? "font-medium text-slate-900"
                   : "text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -73,12 +72,10 @@ export function Header() {
         ))}
       </nav>
 
-      {/* Right Actions */}
       <div className="flex items-center gap-2">
-        {/* Search Shortcut */}
         <button
           onClick={() => setCommandPaletteOpen(true)}
-          className="flex items-center gap-2 h-8 px-3 rounded-lg border border-slate-200 bg-slate-50/50 text-slate-400 text-[12.5px] hover:bg-slate-100 hover:border-slate-300 transition-all"
+          className="flex items-center gap-2 h-9 px-3.5 rounded-full border border-slate-200/80 bg-white text-slate-500 text-[12.5px] hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
         >
           <Search size={13} strokeWidth={2} />
           <span>Search</span>
@@ -87,10 +84,9 @@ export function Header() {
           </kbd>
         </button>
 
-        {/* Notifications */}
-        <button className="relative w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+        <button className="relative w-9 h-9 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-400 hover:text-slate-600 hover:shadow-sm transition-all">
           <Bell size={16} strokeWidth={1.8} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-500 ring-2 ring-white" />
+          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-sky-500 ring-2 ring-white" />
         </button>
       </div>
     </header>

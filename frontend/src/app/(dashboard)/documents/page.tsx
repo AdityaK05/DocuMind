@@ -16,7 +16,7 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
-import { mockDocuments, mockWorkspaces } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import {
   cn,
   formatFileSize,
@@ -31,6 +31,7 @@ type SortKey = "name" | "type" | "pages" | "createdAt" | "status" | "confidenceS
 type SortDir = "asc" | "desc";
 
 export default function DocumentsPage() {
+  const { documents } = useBootstrapData();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<DocumentType | "all">("all");
   const [statusFilter, setStatusFilter] = useState<DocumentStatus | "all">("all");
@@ -40,9 +41,8 @@ export default function DocumentsPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   const filteredDocs = useMemo(() => {
-    let docs = [...mockDocuments];
+    let docs = [...documents];
 
-    // Search
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       docs = docs.filter(
@@ -52,17 +52,14 @@ export default function DocumentsPage() {
       );
     }
 
-    // Type filter
     if (typeFilter !== "all") {
       docs = docs.filter((d) => d.type === typeFilter);
     }
 
-    // Status filter
     if (statusFilter !== "all") {
       docs = docs.filter((d) => d.status === statusFilter);
     }
 
-    // Sort
     docs.sort((a, b) => {
       let cmp = 0;
       switch (sortKey) {
@@ -89,7 +86,7 @@ export default function DocumentsPage() {
     });
 
     return docs;
-  }, [searchQuery, typeFilter, statusFilter, sortKey, sortDir]);
+  }, [documents, searchQuery, typeFilter, statusFilter, sortKey, sortDir]);
 
   function handleSort(key: SortKey) {
     if (sortKey === key) {
@@ -128,7 +125,6 @@ export default function DocumentsPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
@@ -147,10 +143,8 @@ export default function DocumentsPage() {
         </a>
       </div>
 
-      {/* Toolbar */}
       <div className="bg-white rounded-xl border border-slate-200/80">
         <div className="flex items-center gap-3 p-3 border-b border-slate-100">
-          {/* Search */}
           <div className="relative flex-1 max-w-sm">
             <Search
               size={14}
@@ -165,7 +159,6 @@ export default function DocumentsPage() {
             />
           </div>
 
-          {/* Filter Toggles */}
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={cn(
@@ -184,7 +177,6 @@ export default function DocumentsPage() {
             )}
           </button>
 
-          {/* Bulk Actions */}
           {selectedDocs.size > 0 && (
             <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
               <span className="text-[12px] text-slate-500">
@@ -203,7 +195,6 @@ export default function DocumentsPage() {
           )}
         </div>
 
-        {/* Filter Row */}
         {showFilters && (
           <div className="flex items-center gap-3 px-3 py-2.5 border-b border-slate-100 bg-slate-50/30">
             <div className="flex items-center gap-2">
@@ -253,7 +244,6 @@ export default function DocumentsPage() {
           </div>
         )}
 
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -400,7 +390,6 @@ export default function DocumentsPage() {
           </table>
         </div>
 
-        {/* Empty State */}
         {filteredDocs.length === 0 && (
           <div className="text-center py-16">
             <FileText size={32} className="text-slate-300 mx-auto mb-3" />
@@ -415,11 +404,10 @@ export default function DocumentsPage() {
           </div>
         )}
 
-        {/* Pagination */}
         {filteredDocs.length > 0 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
             <span className="text-[12px] text-slate-400">
-              Showing {filteredDocs.length} of {mockDocuments.length} documents
+              Showing {filteredDocs.length} of {documents.length} documents
             </span>
             <div className="flex items-center gap-1">
               <button className="h-7 px-2.5 rounded-md text-[12px] text-slate-500 bg-slate-100 font-medium">

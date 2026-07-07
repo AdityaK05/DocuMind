@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Filter, Info, ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
-import { mockKnowledgeNodes, mockKnowledgeEdges } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import { cn, getNodeTypeColor } from "@/lib/utils";
 import type { KnowledgeNode, KnowledgeNodeType } from "@/types";
 
@@ -21,11 +21,10 @@ interface PositionedNode extends KnowledgeNode {
   vy: number;
 }
 
-function useForceLayout(nodes: KnowledgeNode[], edges: typeof mockKnowledgeEdges) {
+function useForceLayout(nodes: KnowledgeNode[], edges: { id: string; sourceId: string; targetId: string; relationship: string; weight: number }[]) {
   const [positionedNodes, setPositionedNodes] = useState<PositionedNode[]>([]);
 
   useEffect(() => {
-    // Initialize with positions in a circle
     const centerX = 400;
     const centerY = 300;
     const radius = 200;
@@ -41,9 +40,7 @@ function useForceLayout(nodes: KnowledgeNode[], edges: typeof mockKnowledgeEdges
       };
     });
 
-    // Simple force simulation (runs a few iterations)
     for (let iter = 0; iter < 80; iter++) {
-      // Repulsion between all nodes
       for (let i = 0; i < positioned.length; i++) {
         for (let j = i + 1; j < positioned.length; j++) {
           const dx = positioned[j].x - positioned[i].x;
@@ -59,7 +56,6 @@ function useForceLayout(nodes: KnowledgeNode[], edges: typeof mockKnowledgeEdges
         }
       }
 
-      // Attraction along edges
       for (const edge of edges) {
         const source = positioned.find((n) => n.id === edge.sourceId);
         const target = positioned.find((n) => n.id === edge.targetId);
@@ -76,13 +72,11 @@ function useForceLayout(nodes: KnowledgeNode[], edges: typeof mockKnowledgeEdges
         target.vy -= fy;
       }
 
-      // Center gravity
       for (const node of positioned) {
         node.vx += (centerX - node.x) * 0.002;
         node.vy += (centerY - node.y) * 0.002;
       }
 
-      // Apply velocities
       for (const node of positioned) {
         node.vx *= 0.85;
         node.vy *= 0.85;
@@ -98,16 +92,17 @@ function useForceLayout(nodes: KnowledgeNode[], edges: typeof mockKnowledgeEdges
 }
 
 export default function KnowledgeGraphPage() {
+  const { knowledgeNodes, knowledgeEdges } = useBootstrapData();
   const [selectedNode, setSelectedNode] = useState<PositionedNode | null>(null);
   const [activeFilters, setActiveFilters] = useState<Set<KnowledgeNodeType>>(
     new Set(Object.keys(NODE_TYPE_LABELS) as KnowledgeNodeType[])
   );
   const [zoom, setZoom] = useState(1);
 
-  const filteredNodes = mockKnowledgeNodes.filter((n) =>
+  const filteredNodes = knowledgeNodes.filter((n) =>
     activeFilters.has(n.type)
   );
-  const filteredEdges = mockKnowledgeEdges.filter(
+  const filteredEdges = knowledgeEdges.filter(
     (e) =>
       filteredNodes.some((n) => n.id === e.sourceId) &&
       filteredNodes.some((n) => n.id === e.targetId)
@@ -133,7 +128,6 @@ export default function KnowledgeGraphPage() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
@@ -169,9 +163,7 @@ export default function KnowledgeGraphPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        {/* Graph Canvas */}
         <div className="lg:col-span-3 bg-white rounded-xl border border-slate-200/80 overflow-hidden relative" style={{ height: 600 }}>
-          {/* Filter Legend */}
           <div className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg p-2.5 space-y-1.5">
             {(Object.entries(NODE_TYPE_LABELS) as [KnowledgeNodeType, string][]).map(
               ([type, label]) => (
@@ -189,27 +181,24 @@ export default function KnowledgeGraphPage() {
                   />
                   <span className="text-slate-600">{label}</span>
                   <span className="text-slate-300 ml-auto">
-                    {mockKnowledgeNodes.filter((n) => n.type === type).length}
+                    {knowledgeNodes.filter((n) => n.type === type).length}
                   </span>
                 </button>
               )
             )}
           </div>
 
-          {/* Stats */}
           <div className="absolute top-3 right-3 z-10 bg-white/90 backdrop-blur-sm border border-slate-200/60 rounded-lg px-3 py-2 text-[11px] text-slate-500 space-y-0.5">
             <div>{positionedNodes.length} nodes</div>
             <div>{filteredEdges.length} edges</div>
           </div>
 
-          {/* SVG Graph */}
           <svg
             width="100%"
             height="100%"
             viewBox="0 0 800 600"
             style={{ transform: `scale(${zoom})`, transformOrigin: "center" }}
           >
-            {/* Edges */}
             {filteredEdges.map((edge) => {
               const source = positionedNodes.find((n) => n.id === edge.sourceId);
               const target = positionedNodes.find((n) => n.id === edge.targetId);
@@ -228,7 +217,6 @@ export default function KnowledgeGraphPage() {
               );
             })}
 
-            {/* Nodes */}
             {positionedNodes.map((node) => {
               const isSelected = selectedNode?.id === node.id;
               const color = getNodeTypeColor(node.type);
@@ -238,7 +226,6 @@ export default function KnowledgeGraphPage() {
                   onClick={() => setSelectedNode(isSelected ? null : node)}
                   className="cursor-pointer"
                 >
-                  {/* Outer ring on selection */}
                   {isSelected && (
                     <circle
                       cx={node.x}
@@ -272,7 +259,6 @@ export default function KnowledgeGraphPage() {
           </svg>
         </div>
 
-        {/* Node Detail Panel */}
         <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
             <h2 className="text-[13px] font-semibold text-slate-900">
@@ -301,7 +287,6 @@ export default function KnowledgeGraphPage() {
                 </div>
               </div>
 
-              {/* Connected Edges */}
               <div>
                 <h3 className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">
                   Connections
@@ -342,7 +327,6 @@ export default function KnowledgeGraphPage() {
                 </div>
               </div>
 
-              {/* Metadata */}
               <div>
                 <h3 className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">
                   Metadata

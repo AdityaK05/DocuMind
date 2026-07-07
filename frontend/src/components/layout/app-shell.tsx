@@ -2,31 +2,51 @@
 
 import React from "react";
 import { Sidebar } from "./sidebar";
-import { Header } from "./header";
-import { useUIStore } from "@/stores/ui-store";
+import { RightSidebar } from "./right-sidebar";
+import { useWorkspaceStore } from "@/stores/workspace-store";
+import { getBootstrap } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+import { usePathname } from "next/navigation";
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const { sidebarCollapsed } = useUIStore();
+  const setWorkspaces = useWorkspaceStore((state) => state.setWorkspaces);
+  const pathname = usePathname();
+
+  React.useEffect(() => {
+    let active = true;
+    getBootstrap()
+      .then((payload) => {
+        if (active) setWorkspaces(payload.workspaces);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [setWorkspaces]);
 
   return (
-    <div className="min-h-screen bg-slate-50/50">
+    <div className="min-h-screen bg-[#F4F7FE] text-[#2B3674] font-sans">
       <Sidebar />
-      <Header />
-      <main
-        className={cn(
-          "transition-all duration-200 pt-4 pb-12 px-6",
-          sidebarCollapsed ? "ml-[68px]" : "ml-[260px]"
-        )}
-      >
-        <div className="max-w-[1400px] mx-auto animate-fade-in">
-          {children}
-        </div>
+      <main className="transition-all duration-300 ease-in-out pt-8 pb-12 ml-[240px] mr-[300px] px-8">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="w-full max-w-[1200px] mx-auto"
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
       </main>
+      <RightSidebar />
     </div>
   );
 }

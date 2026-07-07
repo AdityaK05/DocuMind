@@ -12,14 +12,7 @@ import {
   Clock,
   TrendingUp,
 } from "lucide-react";
-import {
-  mockAdminMetrics,
-  mockRetrievalMetrics,
-  mockQueryVolumeData,
-  mockEmbeddingCostData,
-  mockLatencyDistribution,
-  mockUsers,
-} from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import { formatNumber, formatPercent, formatFileSize, formatDuration, getInitials } from "@/lib/utils";
 
 function AdminMetricCard({
@@ -64,13 +57,12 @@ function MiniBarChart({ data, maxValue }: { data: { label: string; value: number
 }
 
 export default function AdminPage() {
-  const admin = mockAdminMetrics;
-  const retrieval = mockRetrievalMetrics;
-  const queryData = mockQueryVolumeData.map((d) => ({
+  const { adminMetrics: admin, retrievalMetrics: retrieval, queryVolumeData, embeddingCostData, latencyDistribution, users } = useBootstrapData();
+  const queryData = queryVolumeData.map((d) => ({
     label: d.date.slice(8),
     value: d.queries,
   }));
-  const costData = mockEmbeddingCostData.map((d) => ({
+  const costData = embeddingCostData.map((d) => ({
     label: d.date.slice(8),
     value: d.cost,
   }));
@@ -82,7 +74,6 @@ export default function AdminPage() {
         <p className="text-sm text-slate-500 mt-0.5">System metrics and platform health</p>
       </div>
 
-      {/* System Metrics */}
       <div>
         <h2 className="text-[13px] font-semibold text-slate-600 mb-3">System Metrics</h2>
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -100,7 +91,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Retrieval Metrics */}
       <div>
         <h2 className="text-[13px] font-semibold text-slate-600 mb-3">Retrieval Quality</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -129,19 +119,16 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Query Volume Chart */}
         <div className="bg-white rounded-xl border border-slate-200/80 p-5">
           <h3 className="text-[13px] font-semibold text-slate-900 mb-4">Query Volume (June)</h3>
           <MiniBarChart data={queryData} maxValue={Math.max(...queryData.map((d) => d.value))} />
         </div>
 
-        {/* Latency Distribution */}
         <div className="bg-white rounded-xl border border-slate-200/80 p-5">
           <h3 className="text-[13px] font-semibold text-slate-900 mb-4">Latency Distribution</h3>
           <div className="space-y-2">
-            {mockLatencyDistribution.map((bucket) => (
+            {latencyDistribution.map((bucket) => (
               <div key={bucket.range} className="flex items-center gap-3">
                 <span className="text-[11px] text-slate-400 w-16 flex-shrink-0 text-right font-mono">{bucket.range}</span>
                 <div className="flex-1 h-5 bg-slate-50 rounded-md overflow-hidden">
@@ -157,13 +144,12 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* User Management */}
       <div className="bg-white rounded-xl border border-slate-200/80">
         <div className="px-5 py-3.5 border-b border-slate-100">
           <h3 className="text-[13px] font-semibold text-slate-900">User Management</h3>
         </div>
         <div className="divide-y divide-slate-50">
-          {mockUsers.map((user) => (
+          {users.map((user) => (
             <div key={user.id} className="flex items-center gap-3 px-5 py-3">
               <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
                 <span className="text-[10px] font-semibold text-slate-500">{getInitials(user.name)}</span>

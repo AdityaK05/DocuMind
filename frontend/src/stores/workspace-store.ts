@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { mockWorkspaces } from '@/services/mock-data';
 import { type Workspace } from '@/types';
 
 interface WorkspaceState {
@@ -12,14 +11,25 @@ interface WorkspaceState {
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
-  workspaces: mockWorkspaces,
-  activeWorkspaceId: mockWorkspaces[0]?.id ?? null,
-  activeWorkspace: mockWorkspaces[0] ?? null,
+  workspaces: [],
+  activeWorkspaceId: null,
+  activeWorkspace: null,
 
   setActiveWorkspace: (id: string) => {
     const workspace = get().workspaces.find((w) => w.id === id) ?? null;
     set({ activeWorkspaceId: id, activeWorkspace: workspace });
   },
 
-  setWorkspaces: (workspaces: Workspace[]) => set({ workspaces }),
+  setWorkspaces: (workspaces: Workspace[]) =>
+    set((state) => ({
+      workspaces,
+      activeWorkspace:
+        workspaces.find((workspace) => workspace.id === state.activeWorkspaceId) ??
+        workspaces[0] ??
+        null,
+      activeWorkspaceId:
+        state.activeWorkspaceId && workspaces.some((workspace) => workspace.id === state.activeWorkspaceId)
+          ? state.activeWorkspaceId
+          : workspaces[0]?.id ?? null,
+    })),
 }));

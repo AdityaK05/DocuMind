@@ -1,14 +1,32 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { Plus, FolderKanban, FileText, Users, Clock } from "lucide-react";
-import { mockWorkspaces } from "@/services/mock-data";
-import { formatRelativeTime, formatNumber } from "@/lib/utils";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
+import { formatRelativeTime } from "@/lib/utils";
+import { createWorkspace } from "@/services/api";
 
 export default function WorkspacesPage() {
+  const { workspaces } = useBootstrapData();
+  const [isCreating, setIsCreating] = useState(false);
+  const [newWorkspaceName, setNewWorkspaceName] = useState("");
+
+  const handleCreate = async () => {
+    if (!newWorkspaceName.trim()) return;
+    setIsCreating(true);
+    try {
+      await createWorkspace(newWorkspaceName);
+      window.location.reload(); // Quickest way to refresh state
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsCreating(false);
+      setNewWorkspaceName("");
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
@@ -18,15 +36,10 @@ export default function WorkspacesPage() {
             Organize documents into research projects and collections
           </p>
         </div>
-        <button className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-slate-900 text-white text-[13px] font-medium hover:bg-slate-800 transition-colors">
-          <Plus size={14} strokeWidth={2} />
-          New Workspace
-        </button>
       </div>
 
-      {/* Workspace Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {mockWorkspaces.map((ws) => (
+        {workspaces.map((ws) => (
           <a
             key={ws.id}
             href={`/workspaces/${ws.id}`}
@@ -54,29 +67,37 @@ export default function WorkspacesPage() {
             <div className="flex items-center gap-4 text-[12px] text-slate-400">
               <div className="flex items-center gap-1">
                 <FileText size={12} />
-                <span>{ws.documentCount} docs</span>
+                <span>{ws.documentCount || 0} docs</span>
               </div>
               <div className="flex items-center gap-1">
                 <Users size={12} />
-                <span>{ws.memberCount} members</span>
+                <span>1 member</span>
               </div>
               <div className="flex items-center gap-1 ml-auto">
                 <Clock size={12} />
-                <span>{formatRelativeTime(ws.lastActivity)}</span>
+                <span>Just now</span>
               </div>
             </div>
           </a>
         ))}
 
-        {/* Create Workspace Card */}
-        <button className="bg-white rounded-xl border-2 border-dashed border-slate-200 p-5 flex flex-col items-center justify-center min-h-[140px] hover:border-slate-300 hover:bg-slate-50/50 transition-all group">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center mb-2 group-hover:bg-slate-200 transition-colors">
-            <Plus size={18} className="text-slate-400" />
-          </div>
-          <span className="text-[13px] font-medium text-slate-400 group-hover:text-slate-600 transition-colors">
-            Create Workspace
-          </span>
-        </button>
+        <div className="bg-white rounded-xl border-2 border-dashed border-slate-200 p-5 flex flex-col items-center justify-center min-h-[140px] hover:border-slate-300 hover:bg-slate-50/50 transition-all group">
+          <input 
+            type="text" 
+            placeholder="Workspace Name" 
+            value={newWorkspaceName}
+            onChange={e => setNewWorkspaceName(e.target.value)}
+            className="mb-3 px-3 py-1.5 text-sm border border-slate-200 rounded focus:outline-none focus:border-blue-500 text-center"
+          />
+          <button 
+            disabled={isCreating}
+            onClick={handleCreate}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded hover:bg-slate-800 transition-colors text-sm font-medium"
+          >
+            <Plus size={16} />
+            {isCreating ? "Creating..." : "Create Workspace"}
+          </button>
+        </div>
       </div>
     </div>
   );

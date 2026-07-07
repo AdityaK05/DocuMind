@@ -12,7 +12,7 @@ import {
   Upload,
   FolderKanban,
 } from "lucide-react";
-import { mockWorkspaces, mockDocuments, mockActivityLog, mockQAQueries } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import { cn, formatRelativeTime, formatFileSize, getStatusColor } from "@/lib/utils";
 
 const tabs = [
@@ -24,12 +24,13 @@ const tabs = [
 ];
 
 export default function WorkspaceDetailPage() {
+  const { workspaces, documents, activityLog, qaQueries } = useBootstrapData();
   const params = useParams();
   const wsId = params.id as string;
   const [activeTab, setActiveTab] = useState("documents");
 
-  const workspace = mockWorkspaces.find((w) => w.id === wsId);
-  const wsDocs = mockDocuments.filter((d) => d.workspaceId === wsId);
+  const workspace = workspaces.find((w) => w.id === wsId);
+  const wsDocs = documents.filter((d) => d.workspaceId === wsId);
 
   if (!workspace) {
     return (
@@ -51,7 +52,6 @@ export default function WorkspaceDetailPage() {
         <ArrowLeft size={14} /> Back to Workspaces
       </a>
 
-      {/* Workspace Header */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: workspace.color + "15" }}>
@@ -74,7 +74,6 @@ export default function WorkspaceDetailPage() {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-slate-200 pb-px">
         {tabs.map((tab) => (
           <button
@@ -93,7 +92,6 @@ export default function WorkspaceDetailPage() {
         ))}
       </div>
 
-      {/* Tab Content */}
       {activeTab === "documents" && (
         <div className="bg-white rounded-xl border border-slate-200/80">
           {wsDocs.length > 0 ? (
@@ -127,7 +125,7 @@ export default function WorkspaceDetailPage() {
       {activeTab === "queries" && (
         <div className="bg-white rounded-xl border border-slate-200/80">
           <div className="divide-y divide-slate-50">
-            {mockQAQueries.map((q) => (
+            {qaQueries.map((q) => (
               <div key={q.id} className="px-5 py-3.5 hover:bg-slate-50/50 transition-colors">
                 <p className="text-[13px] text-slate-700 font-medium">{q.question}</p>
                 <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
@@ -174,7 +172,7 @@ export default function WorkspaceDetailPage() {
       {activeTab === "activity" && (
         <div className="bg-white rounded-xl border border-slate-200/80">
           <div className="divide-y divide-slate-50">
-            {mockActivityLog.slice(0, 5).map((activity) => (
+            {activityLog.slice(0, 5).map((activity) => (
               <div key={activity.id} className="px-5 py-3.5">
                 <p className="text-[13px] text-slate-600">{activity.details}</p>
                 <div className="text-[11px] text-slate-400 mt-1">

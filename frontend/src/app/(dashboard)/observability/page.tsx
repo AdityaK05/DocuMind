@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Gauge,
 } from "lucide-react";
-import { mockObservabilityTraces, mockRetrievalMetrics } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import { cn, formatPercent, formatDuration } from "@/lib/utils";
 import type { ObservabilityTrace } from "@/types";
 
@@ -38,7 +38,6 @@ function TraceCard({ trace }: { trace: ObservabilityTrace }) {
 
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
-      {/* Header */}
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center gap-4 px-5 py-4 hover:bg-slate-50/50 transition-colors text-left"
@@ -67,10 +66,8 @@ function TraceCard({ trace }: { trace: ObservabilityTrace }) {
         </div>
       </button>
 
-      {/* Expanded Detail */}
       {expanded && (
         <div className="border-t border-slate-100 px-5 py-4 space-y-4">
-          {/* Trace Metrics */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             {[
               { label: "Embedding Model", value: trace.embeddingModel, icon: Cpu },
@@ -95,7 +92,6 @@ function TraceCard({ trace }: { trace: ObservabilityTrace }) {
             ))}
           </div>
 
-          {/* Retrieved Chunks */}
           <div>
             <h4 className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">
               Retrieved Chunks (by similarity)
@@ -148,7 +144,7 @@ function TraceCard({ trace }: { trace: ObservabilityTrace }) {
 }
 
 export default function ObservabilityPage() {
-  const retrieval = mockRetrievalMetrics;
+  const { observabilityTraces, retrievalMetrics: retrieval } = useBootstrapData();
 
   return (
     <div className="space-y-6">
@@ -161,7 +157,6 @@ export default function ObservabilityPage() {
         </p>
       </div>
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-slate-200/80 p-4">
           <div className="flex items-center gap-2 mb-2">
@@ -190,13 +185,12 @@ export default function ObservabilityPage() {
             <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Hallucination Rate</span>
           </div>
           <div className="text-xl font-semibold text-slate-900">
-            {formatPercent(mockObservabilityTraces.filter((t) => t.hallucinationStatus === "safe").length / mockObservabilityTraces.length)}
+            {formatPercent(observabilityTraces.filter((t) => t.hallucinationStatus === "safe").length / observabilityTraces.length)}
             <span className="text-[11px] text-slate-400 font-normal ml-1">safe</span>
           </div>
         </div>
       </div>
 
-      {/* Pipeline Info */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-5">
         <h2 className="text-[13px] font-semibold text-slate-900 mb-3">Retrieval Pipeline Configuration</h2>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -218,11 +212,10 @@ export default function ObservabilityPage() {
         </div>
       </div>
 
-      {/* Query Traces */}
       <div>
         <h2 className="text-[13px] font-semibold text-slate-600 mb-3">Query Traces</h2>
         <div className="space-y-3">
-          {mockObservabilityTraces.map((trace) => (
+          {observabilityTraces.map((trace) => (
             <TraceCard key={trace.id} trace={trace} />
           ))}
         </div>

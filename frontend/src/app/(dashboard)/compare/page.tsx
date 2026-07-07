@@ -11,16 +11,17 @@ import {
   Plus,
   ArrowRight,
 } from "lucide-react";
-import { mockDocuments, mockComparisonResult } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import { cn, formatPercent } from "@/lib/utils";
 
 export default function ComparePage() {
-  const [docA, setDocA] = useState<string>(mockDocuments[4].id);
-  const [docB, setDocB] = useState<string>(mockDocuments[5].id);
+  const { documents, comparisonResult } = useBootstrapData();
+  const [docA, setDocA] = useState<string>(documents[4]?.id ?? "");
+  const [docB, setDocB] = useState<string>(documents[5]?.id ?? "");
   const [hasCompared, setHasCompared] = useState(true);
   const [isComparing, setIsComparing] = useState(false);
 
-  const comparison = mockComparisonResult;
+  const comparison = comparisonResult;
 
   const handleCompare = async () => {
     if (!docA || !docB) return;
@@ -32,7 +33,6 @@ export default function ComparePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-xl font-semibold text-slate-900 tracking-tight">
           Document Comparison
@@ -42,7 +42,6 @@ export default function ComparePage() {
         </p>
       </div>
 
-      {/* Document Selector */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-5">
         <div className="flex items-center gap-4">
           <div className="flex-1">
@@ -54,7 +53,7 @@ export default function ComparePage() {
               onChange={(e) => setDocA(e.target.value)}
               className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-700 focus:outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-200"
             >
-              {mockDocuments
+              {documents
                 .filter((d) => d.status === "indexed")
                 .map((d) => (
                   <option key={d.id} value={d.id}>
@@ -79,7 +78,7 @@ export default function ComparePage() {
               onChange={(e) => setDocB(e.target.value)}
               className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-700 focus:outline-none focus:border-blue-300 focus:ring-1 focus:ring-blue-200"
             >
-              {mockDocuments
+              {documents
                 .filter((d) => d.status === "indexed")
                 .map((d) => (
                   <option key={d.id} value={d.id}>
@@ -102,10 +101,8 @@ export default function ComparePage() {
         </div>
       </div>
 
-      {/* Comparison Results */}
       {hasCompared && comparison && (
         <div className="space-y-4">
-          {/* Similarity Score */}
           <div className="bg-white rounded-xl border border-slate-200/80 p-6 text-center">
             <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">
               Similarity Score
@@ -121,9 +118,7 @@ export default function ComparePage() {
             </div>
           </div>
 
-          {/* Topics Comparison */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Shared Topics */}
             <div className="bg-white rounded-xl border border-slate-200/80">
               <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100">
                 <CheckCircle2 size={14} className="text-emerald-500" />
@@ -147,7 +142,6 @@ export default function ComparePage() {
               </div>
             </div>
 
-            {/* Unique to A */}
             <div className="bg-white rounded-xl border border-slate-200/80">
               <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100">
                 <Plus size={14} className="text-blue-500" />
@@ -171,7 +165,6 @@ export default function ComparePage() {
               </div>
             </div>
 
-            {/* Unique to B */}
             <div className="bg-white rounded-xl border border-slate-200/80">
               <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100">
                 <Minus size={14} className="text-violet-500" />
@@ -196,7 +189,6 @@ export default function ComparePage() {
             </div>
           </div>
 
-          {/* Contradictions */}
           {comparison.contradictions.length > 0 && (
             <div className="bg-white rounded-xl border border-amber-200">
               <div className="flex items-center gap-2 px-5 py-3.5 border-b border-amber-100">
@@ -222,7 +214,6 @@ export default function ComparePage() {
             </div>
           )}
 
-          {/* AI Summary */}
           <div className="bg-white rounded-xl border border-slate-200/80">
             <div className="px-5 py-3.5 border-b border-slate-100">
               <h3 className="text-[13px] font-semibold text-slate-900">

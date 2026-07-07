@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Tag,
 } from "lucide-react";
-import { mockDocuments, mockPipelineStages } from "@/services/mock-data";
+import { useBootstrapData } from "@/hooks/use-bootstrap-data";
 import {
   cn,
   formatFileSize,
@@ -56,7 +56,6 @@ function PipelineViewer({ stages }: { stages: PipelineStage[] }) {
 
         return (
           <div key={stage.id} className="relative">
-            {/* Connector line */}
             {!isLast && (
               <div
                 className={cn(
@@ -66,7 +65,6 @@ function PipelineViewer({ stages }: { stages: PipelineStage[] }) {
               />
             )}
 
-            {/* Stage Row */}
             <button
               onClick={() => setExpandedStage(isExpanded ? null : stage.id)}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-50 transition-colors group text-left"
@@ -116,7 +114,6 @@ function PipelineViewer({ stages }: { stages: PipelineStage[] }) {
               </div>
             </button>
 
-            {/* Expanded Logs */}
             {isExpanded && stage.logs.length > 0 && (
               <div className="ml-[42px] mb-2 bg-slate-900 rounded-lg p-3 overflow-x-auto">
                 <div className="font-mono text-[11px] text-slate-300 space-y-0.5">
@@ -137,10 +134,11 @@ function PipelineViewer({ stages }: { stages: PipelineStage[] }) {
 }
 
 export default function DocumentDetailPage() {
+  const { documents, pipelineStages } = useBootstrapData();
   const params = useParams();
   const docId = params.id as string;
 
-  const doc = mockDocuments.find((d) => d.id === docId);
+  const doc = documents.find((d) => d.id === docId);
 
   if (!doc) {
     return (
@@ -165,7 +163,6 @@ export default function DocumentDetailPage() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb */}
       <a
         href="/documents"
         className="inline-flex items-center gap-1 text-[13px] text-slate-400 hover:text-slate-600 transition-colors"
@@ -174,7 +171,6 @@ export default function DocumentDetailPage() {
         Back to Documents
       </a>
 
-      {/* Document Header */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-6">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center flex-shrink-0">
@@ -225,9 +221,7 @@ export default function DocumentDetailPage() {
         </div>
       </div>
 
-      {/* Two Column: Pipeline + Metadata */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Processing Pipeline */}
         <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80">
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
             <h2 className="text-[14px] font-semibold text-slate-900">
@@ -239,11 +233,10 @@ export default function DocumentDetailPage() {
             </button>
           </div>
           <div className="p-4">
-            <PipelineViewer stages={mockPipelineStages} />
+            <PipelineViewer stages={pipelineStages[doc.id] ?? []} />
           </div>
         </div>
 
-        {/* Metadata Panel */}
         <div className="bg-white rounded-xl border border-slate-200/80">
           <div className="px-5 py-4 border-b border-slate-100">
             <h2 className="text-[14px] font-semibold text-slate-900">

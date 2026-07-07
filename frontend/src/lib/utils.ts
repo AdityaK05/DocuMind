@@ -6,9 +6,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Format bytes into a human-readable string
- */
 export function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 B';
   const k = 1024;
@@ -17,23 +14,14 @@ export function formatFileSize(bytes: number): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
-/**
- * Format a number with commas
- */
 export function formatNumber(num: number): string {
   return num.toLocaleString('en-US');
 }
 
-/**
- * Format a percentage value
- */
 export function formatPercent(value: number, decimals = 1): string {
   return `${(value * 100).toFixed(decimals)}%`;
 }
 
-/**
- * Format duration in milliseconds to human-readable
- */
 export function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
@@ -42,9 +30,6 @@ export function formatDuration(ms: number): string {
   return `${minutes}m ${seconds}s`;
 }
 
-/**
- * Format a relative time string
- */
 export function formatRelativeTime(dateStr: string): string {
   const now = new Date();
   const date = new Date(dateStr);
@@ -61,9 +46,6 @@ export function formatRelativeTime(dateStr: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-/**
- * Get document type label
- */
 export function getDocTypeLabel(type: DocumentType): string {
   const labels: Record<DocumentType, string> = {
     pdf: 'PDF',
@@ -75,9 +57,6 @@ export function getDocTypeLabel(type: DocumentType): string {
   return labels[type] || type.toUpperCase();
 }
 
-/**
- * Get status color class
- */
 export function getStatusColor(status: DocumentStatus | PipelineStageStatus): string {
   const colors: Record<string, string> = {
     pending: 'text-amber-600 bg-amber-50 border-amber-200',
@@ -92,9 +71,6 @@ export function getStatusColor(status: DocumentStatus | PipelineStageStatus): st
   return colors[status] || 'text-slate-500 bg-slate-50 border-slate-200';
 }
 
-/**
- * Get knowledge node type color
- */
 export function getNodeTypeColor(type: KnowledgeNodeType): string {
   const colors: Record<KnowledgeNodeType, string> = {
     person: '#F59E0B',
@@ -106,9 +82,6 @@ export function getNodeTypeColor(type: KnowledgeNodeType): string {
   return colors[type] || '#64748B';
 }
 
-/**
- * Get report type label
- */
 export function getReportTypeLabel(type: ReportType): string {
   const labels: Record<ReportType, string> = {
     executive_summary: 'Executive Summary',
@@ -119,17 +92,11 @@ export function getReportTypeLabel(type: ReportType): string {
   return labels[type] || type;
 }
 
-/**
- * Truncate text to a max length
- */
 export function truncate(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength).trimEnd() + '…';
+  return text.slice(0, maxLength).trimEnd() + 'â€¦';
 }
 
-/**
- * Generate initials from a name
- */
 export function getInitials(name: string): string {
   return name
     .split(' ')

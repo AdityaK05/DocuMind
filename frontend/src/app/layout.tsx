@@ -13,7 +13,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "DocuMind — Document Intelligence Platform",
+  title: "DocuMind - Document Intelligence Platform",
   description:
     "Intelligent document operating system for semantic search, context-aware Q&A, cross-document analysis, and knowledge extraction.",
   keywords: [

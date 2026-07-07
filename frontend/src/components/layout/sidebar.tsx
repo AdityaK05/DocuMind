@@ -1,205 +1,95 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FileText,
-  Search,
-  MessageSquareText,
-  Network,
-  GitCompareArrows,
-  FolderKanban,
-  FileBarChart,
-  Shield,
-  Activity,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-} from "lucide-react";
-import { useUIStore } from "@/stores/ui-store";
-import { useWorkspaceStore } from "@/stores/workspace-store";
-import { cn, getInitials } from "@/lib/utils";
+import Link from "next/link";
+import { LayoutDashboard, FolderOpen, Search, Settings, ShieldQuestion, Database, Cpu } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 
-const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Documents", href: "/documents", icon: FileText },
-  { name: "Search", href: "/search", icon: Search },
-  { name: "Q&A", href: "/qa", icon: MessageSquareText },
-  { name: "Knowledge Graph", href: "/knowledge-graph", icon: Network },
-  { name: "Compare", href: "/compare", icon: GitCompareArrows },
-  { name: "Workspaces", href: "/workspaces", icon: FolderKanban },
-  { name: "Reports", href: "/reports", icon: FileBarChart },
+const NAV_ITEMS = [
+  { label: "Dashboard", href: "/", icon: LayoutDashboard },
+  { label: "Workspaces", href: "/workspaces", icon: FolderOpen },
+  { label: "Search", href: "/search", icon: Search },
+  { label: "Q&A", href: "/qa", icon: ShieldQuestion, badge: 1 },
+  { label: "Settings", href: "/settings", icon: Settings },
 ];
 
-const adminNavigation = [
-  { name: "Admin", href: "/admin", icon: Shield },
-  { name: "Observability", href: "/observability", icon: Activity },
-];
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1, delayChildren: 0.2 },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, x: -20 },
+  visible: { opacity: 1, x: 0, transition: { type: "spring", stiffness: 300, damping: 24 } },
+};
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { sidebarCollapsed, toggleSidebar } = useUIStore();
-  const { workspaces, activeWorkspaceId, setActiveWorkspace } =
-    useWorkspaceStore();
 
   return (
-    <aside
-      className={cn(
-        "fixed left-0 top-0 z-40 h-screen bg-white border-r border-slate-200/80 flex flex-col transition-all duration-200 ease-in-out",
-        sidebarCollapsed ? "w-[68px]" : "w-[260px]"
-      )}
-    >
+    <aside className="fixed inset-y-0 left-0 z-50 w-[240px] bg-white border-r border-[#E9EDF7] flex flex-col pt-8 pb-6 px-4">
       {/* Logo */}
-      <div className="flex items-center h-14 px-4 border-b border-slate-100">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center flex-shrink-0">
-            <span className="text-white font-bold text-sm">D</span>
-          </div>
-          {!sidebarCollapsed && (
-            <span className="font-semibold text-slate-900 text-[15px] tracking-tight truncate">
-              DocuMind
-            </span>
-          )}
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        className="flex items-center gap-3 px-2 mb-12"
+      >
+        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#4318FF] text-white font-bold text-lg">
+          D
         </div>
-      </div>
+        <span className="font-bold text-xl text-[#2B3674]">DocuMind</span>
+      </motion.div>
 
-      {/* Workspace Selector */}
-      {!sidebarCollapsed && (
-        <div className="px-3 py-3 border-b border-slate-100">
-          <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wider px-2 mb-2">
-            Workspace
-          </div>
-          <div className="space-y-0.5">
-            {workspaces.slice(0, 3).map((ws) => (
-              <button
-                key={ws.id}
-                onClick={() => setActiveWorkspace(ws.id)}
-                className={cn(
-                  "w-full flex items-center gap-2.5 px-2 py-1.5 rounded-md text-left text-sm transition-colors",
-                  activeWorkspaceId === ws.id
-                    ? "bg-slate-100 text-slate-900"
-                    : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-                )}
-              >
-                <div
-                  className="w-2 h-2 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: ws.color }}
-                />
-                <span className="truncate">{ws.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Main Navigation */}
-      <nav className="flex-1 px-3 py-3 overflow-y-auto">
-        <div className="space-y-0.5">
-          {navigation.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/" && pathname.startsWith(item.href));
-            return (
+      {/* Nav */}
+      <motion.nav 
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        className="flex-1 space-y-2"
+      >
+        {NAV_ITEMS.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <motion.div key={item.href} variants={itemVariants}>
               <Link
-                key={item.name}
                 href={item.href}
-                title={sidebarCollapsed ? item.name : undefined}
                 className={cn(
-                  "flex items-center gap-3 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-150",
-                  isActive
-                    ? "bg-slate-900 text-white shadow-sm"
-                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                  "flex items-center gap-4 px-4 py-3 rounded-xl transition-colors duration-200 relative group",
+                  isActive 
+                    ? "bg-white text-[#4318FF] font-semibold" 
+                    : "text-[#A3AED0] hover:bg-[#F4F7FE] hover:text-[#2B3674]"
                 )}
               >
-                <item.icon
-                  className={cn(
-                    "flex-shrink-0",
-                    isActive ? "text-white" : "text-slate-400"
-                  )}
-                  size={18}
-                  strokeWidth={1.8}
-                />
-                {!sidebarCollapsed && <span>{item.name}</span>}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Admin Section */}
-        <div className="mt-6 pt-4 border-t border-slate-100">
-          {!sidebarCollapsed && (
-            <div className="text-[11px] font-medium text-slate-400 uppercase tracking-wider px-2.5 mb-2">
-              System
-            </div>
-          )}
-          <div className="space-y-0.5">
-            {adminNavigation.map((item) => {
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  title={sidebarCollapsed ? item.name : undefined}
-                  className={cn(
-                    "flex items-center gap-3 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-all duration-150",
-                    isActive
-                      ? "bg-slate-900 text-white shadow-sm"
-                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                  )}
-                >
-                  <item.icon
-                    className={cn(
-                      "flex-shrink-0",
-                      isActive ? "text-white" : "text-slate-400"
-                    )}
-                    size={18}
-                    strokeWidth={1.8}
+                {isActive && (
+                  <motion.div 
+                    layoutId="activeTab"
+                    className="absolute left-0 w-1.5 h-8 bg-[#4318FF] rounded-r-full" 
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
                   />
-                  {!sidebarCollapsed && <span>{item.name}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </nav>
+                )}
+                <motion.div whileHover={{ scale: 1.1, rotate: 5 }} whileTap={{ scale: 0.9 }}>
+                  <item.icon size={20} className={isActive ? "text-[#4318FF]" : "group-hover:text-[#4318FF] transition-colors"} />
+                </motion.div>
+                <span className="text-[15px] z-10">{item.label}</span>
+                {item.badge && (
+                  <motion.span 
+                    initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", delay: 1 }}
+                    className="absolute right-4 w-2 h-2 rounded-full bg-[#EE5D50]" 
+                  />
+                )}
+              </Link>
+            </motion.div>
+          );
+        })}
+      </motion.nav>
 
-      {/* Collapse Toggle */}
-      <div className="px-3 py-3 border-t border-slate-100">
-        <button
-          onClick={toggleSidebar}
-          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-[13px] text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          {sidebarCollapsed ? (
-            <ChevronRight size={18} strokeWidth={1.8} />
-          ) : (
-            <>
-              <ChevronLeft size={18} strokeWidth={1.8} />
-              <span>Collapse</span>
-            </>
-          )}
-        </button>
-      </div>
 
-      {/* User */}
-      {!sidebarCollapsed && (
-        <div className="px-3 py-3 border-t border-slate-100">
-          <div className="flex items-center gap-2.5 px-2">
-            <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
-              <span className="text-[11px] font-semibold text-slate-600">
-                {getInitials("Sarah Chen")}
-              </span>
-            </div>
-            <div className="min-w-0">
-              <div className="text-[13px] font-medium text-slate-700 truncate">
-                Sarah Chen
-              </div>
-              <div className="text-[11px] text-slate-400 truncate">Admin</div>
-            </div>
-          </div>
-        </div>
-      )}
     </aside>
   );
 }

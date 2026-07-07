@@ -22,7 +22,7 @@ const ACCEPTED_TYPES = [
 ];
 
 const ACCEPTED_EXTENSIONS = [".pdf", ".docx", ".txt", ".pptx", ".md"];
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
 
 export default function UploadPage() {
   const [files, setFiles] = useState<UploadFile[]>([]);
@@ -82,7 +82,6 @@ export default function UploadPage() {
         prev.map((f) => (f.id === uf.id ? { ...f, status: "uploading" as const, progress: 0 } : f))
       );
 
-      // Simulate upload progress
       for (let progress = 0; progress <= 100; progress += 10) {
         await new Promise((r) => setTimeout(r, 150));
         setFiles((prev) =>
@@ -105,7 +104,6 @@ export default function UploadPage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      {/* Header */}
       <div>
         <a
           href="/documents"
@@ -122,7 +120,6 @@ export default function UploadPage() {
         </p>
       </div>
 
-      {/* Drop Zone */}
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -167,7 +164,6 @@ export default function UploadPage() {
         </p>
       </div>
 
-      {/* File List */}
       {files.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200/80">
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">

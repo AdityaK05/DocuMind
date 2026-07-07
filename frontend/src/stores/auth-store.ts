@@ -1,47 +1,55 @@
 import { create } from 'zustand';
 import { type User } from '@/types';
-import { mockCurrentUser } from '@/services/mock-data';
+import { login as loginRequest } from '@/services/api';
 
 interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => void;
   setUser: (user: User) => void;
 }
 
+function applySession(set: (state: Partial<AuthState>) => void, user: User, token: string) {
+  set({
+    user,
+    token,
+    isAuthenticated: true,
+    isLoading: false,
+  });
+}
+
 export const useAuthStore = create<AuthState>((set) => ({
-  // Default to logged-in for demo
-  user: mockCurrentUser,
-  token: 'demo-jwt-token',
-  isAuthenticated: true,
+  user: null,
+  token: null,
+  isAuthenticated: false,
   isLoading: false,
 
-  login: async (_email: string, _password: string) => {
+  login: async (email: string, password: string) => {
     set({ isLoading: true });
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    set({
-      user: mockCurrentUser,
-      token: 'demo-jwt-token',
-      isAuthenticated: true,
-      isLoading: false,
-    });
+
+    try {
+      const session = await loginRequest(email, password);
+      applySession(set, session.user as User, session.token);
+    } catch {
+      set({ user: null, token: null, isAuthenticated: false, isLoading: false });
+      throw new Error('Login failed');
+    }
   },
 
   loginWithGoogle: async () => {
     set({ isLoading: true });
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    set({
-      user: mockCurrentUser,
-      token: 'demo-google-jwt-token',
-      isAuthenticated: true,
-      isLoading: false,
-    });
+
+    try {
+      const session = await loginRequest('sarah.chen@acme.com', 'google-oauth-demo');
+      applySession(set, session.user as User, session.token);
+    } catch {
+      set({ user: null, token: null, isAuthenticated: false, isLoading: false });
+      throw new Error('Google login failed');
+    }
   },
 
   logout: () => {
