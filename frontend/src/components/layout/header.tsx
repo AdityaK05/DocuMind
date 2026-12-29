@@ -2,7 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { Search, Bell, ChevronRight } from "lucide-react";
+import { Search, ChevronRight } from "lucide-react";
 import { useUIStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -82,11 +82,6 @@ export function Header() {
           <kbd className="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 font-mono text-[10px] text-slate-400">
             ⌘K
           </kbd>
-        </button>
-
-        <button className="relative w-9 h-9 rounded-full border border-slate-200/80 bg-white flex items-center justify-center text-slate-400 hover:text-slate-600 hover:shadow-sm transition-all">
-          <Bell size={16} strokeWidth={1.8} />
-          <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-sky-500 ring-2 ring-white" />
         </button>
       </div>
     </header>

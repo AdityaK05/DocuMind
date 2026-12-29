@@ -2,9 +2,13 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Settings as SettingsIcon } from "lucide-react";
+import { LogoutButton } from "@/components/layout/logout-button";
+import { useAuthStore } from "@/stores/auth-store";
 
 export default function SettingsPage() {
+  const user = useAuthStore((state) => state.user);
+  if (!user) return null;
+
   return (
     <motion.div 
       initial={{ opacity: 0 }}
@@ -19,15 +23,22 @@ export default function SettingsPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 24, delay: 0.1 }}
-        className="bg-white rounded-[32px] p-8 shadow-sm border border-[#E9EDF7] min-h-[400px] flex flex-col items-center justify-center text-center"
+        className="bg-white rounded-[32px] p-6 sm:p-8 shadow-sm border border-[#E9EDF7]"
       >
-        <div className="w-16 h-16 bg-[#F4F7FE] rounded-2xl flex items-center justify-center mb-4 text-[#4318FF]">
-          <SettingsIcon size={32} />
-        </div>
-        <h2 className="text-xl font-bold text-[#2B3674] mb-2">Settings Hub</h2>
-        <p className="text-[#A3AED0] max-w-sm">
-          Configure your workspace preferences, manage API keys, and adjust your AI agent settings here. (Coming soon)
-        </p>
+        <h2 className="text-xl font-bold text-[#2B3674] mb-6">Account</h2>
+        <dl className="space-y-4">
+          {[
+            { label: "Name", value: user.name },
+            { label: "Email", value: user.email },
+            { label: "Role", value: user.role.charAt(0).toUpperCase() + user.role.slice(1) },
+          ].map((field) => (
+            <div key={field.label} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+              <dt className="text-sm text-slate-500">{field.label}</dt>
+              <dd className="min-w-0 break-words text-sm font-semibold text-[#2B3674]">{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <LogoutButton className="mt-8 rounded-2xl border border-[#E9EDF7] px-4" />
       </motion.div>
     </motion.div>
   );

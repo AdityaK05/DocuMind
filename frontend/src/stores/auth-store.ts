@@ -1,65 +1,27 @@
 import { create } from 'zustand';
 import { type User } from '@/types';
-import { login as loginRequest } from '@/services/api';
+import { login as loginRequest, logout as logoutRequest } from '@/services/api';
 
 interface AuthState {
   user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
-  logout: () => void;
-  setUser: (user: User) => void;
-}
-
-function applySession(set: (state: Partial<AuthState>) => void, user: User, token: string) {
-  set({
-    user,
-    token,
-    isAuthenticated: true,
-    isLoading: false,
-  });
+  logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  token: null,
-  isAuthenticated: false,
-  isLoading: false,
 
-  login: async (email: string, password: string) => {
-    set({ isLoading: true });
-
-    try {
-      const session = await loginRequest(email, password);
-      applySession(set, session.user as User, session.token);
-    } catch {
-      set({ user: null, token: null, isAuthenticated: false, isLoading: false });
-      throw new Error('Login failed');
-    }
+  login: async (email, password) => {
+    const { user } = await loginRequest(email, password);
+    set({ user });
   },
 
-  loginWithGoogle: async () => {
-    set({ isLoading: true });
-
-    try {
-      const session = await loginRequest('sarah.chen@acme.com', 'google-oauth-demo');
-      applySession(set, session.user as User, session.token);
-    } catch {
-      set({ user: null, token: null, isAuthenticated: false, isLoading: false });
-      throw new Error('Google login failed');
-    }
+  // Only the server can clear the HttpOnly cookie, so a failed request keeps the user signed in.
+  logout: async () => {
+    await logoutRequest();
+    set({ user: null });
   },
 
-  logout: () => {
-    set({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      isLoading: false,
-    });
-  },
-
-  setUser: (user: User) => set({ user }),
+  setUser: (user) => set({ user }),
 }));

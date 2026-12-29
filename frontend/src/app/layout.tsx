@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
+import { MotionProvider } from "@/components/layout/motion-provider";
 import { cn } from "@/lib/utils";
-
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const inter = Inter({
   subsets: ["latin"],
@@ -14,15 +13,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "DocuMind - Document Intelligence Platform",
-  description:
-    "Intelligent document operating system for semantic search, context-aware Q&A, cross-document analysis, and knowledge extraction.",
-  keywords: [
-    "document intelligence",
-    "semantic search",
-    "knowledge management",
-    "RAG",
-    "document analysis",
-  ],
+  description: "Search your documents and ask questions answered with citations.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
@@ -31,9 +23,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html lang="en" className={cn("font-sans", inter.variable)}>
       <body className="min-h-screen bg-background font-sans antialiased">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
         <Toaster
           position="bottom-right"
           toastOptions={{

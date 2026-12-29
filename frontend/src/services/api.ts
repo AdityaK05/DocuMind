@@ -1,145 +1,94 @@
 import type {
-  DashboardMetrics,
+  ActivityLogEntry,
   Document,
+  PipelineStage,
   QAQuery,
-  SearchMode,
-  SearchResult,
   User,
   Workspace,
-  KnowledgeNode,
-  KnowledgeEdge,
-  ComparisonResult,
-  Report,
-  AdminMetrics,
-  RetrievalMetrics,
-  ObservabilityTrace,
-  PipelineStage,
-  ActivityLogEntry,
 } from '@/types';
 
 const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/$/, '');
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiBase}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
   }
-
-  return response.json() as Promise<T>;
 }
 
-export type BootstrapPayload = {
-  users: User[];
-  workspaces: Workspace[];
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase}${path}`, {
+      ...init,
+      headers: typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+      credentials: 'include',
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ApiError('Cannot reach the DocuMind server. Check that the backend is running, then try again.', 0);
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new ApiError(body.error || `Request failed (${response.status}). Try again.`, response.status);
+  }
+
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
+
+export type DashboardData = {
+  metrics: {
+    totalDocuments: number;
+    processedDocuments: number;
+    pendingProcessing: number;
+    vectorChunks: number;
+    queriesThisMonth: number;
+  };
   documents: Document[];
   activityLog: ActivityLogEntry[];
-  qaQueries: QAQuery[];
-  searchResults: SearchResult[];
-  knowledgeNodes: KnowledgeNode[];
-  knowledgeEdges: KnowledgeEdge[];
-  reports: Report[];
-  adminMetrics: AdminMetrics;
-  retrievalMetrics: RetrievalMetrics;
-  observabilityTraces: ObservabilityTrace[];
-  latencyDistribution: { range: string; count: number }[];
-  queryVolumeData: { date: string; queries: number }[];
-  embeddingCostData: { date: string; cost: number }[];
-  comparisonResult: ComparisonResult;
-  pipelineStages: Record<string, PipelineStage[]>;
+  queryActivity: { date: string; uploads: number; queries: number }[];
 };
 
-export async function getBootstrap() {
-  return request<BootstrapPayload>('/api/bootstrap');
-}
+export type SearchHit = {
+  id: string;
+  documentId: string;
+  documentName: string;
+  chunkContent: string;
+  relevanceScore: number;
+};
 
-export async function getDashboard() {
-  return request<{ metrics: DashboardMetrics; activityLog: ActivityLogEntry[]; documents: Document[]; pipelineQueue: Document[] }>('/api/dashboard');
-}
+export type WorkspaceDetail = {
+  workspace: Workspace;
+  documents: Document[];
+  members: { id: string; name: string; email: string; role: string }[];
+  queries: QAQuery[];
+  activityLog: ActivityLogEntry[];
+};
 
-export async function getDocuments(params?: { workspaceId?: string; status?: string; q?: string }) {
-  const query = new URLSearchParams();
-  if (params?.workspaceId) query.set('workspaceId', params.workspaceId);
-  if (params?.status) query.set('status', params.status);
-  if (params?.q) query.set('q', params.q);
-  return request<Document[]>(`/api/documents${query.toString() ? `?${query.toString()}` : ''}`);
-}
+export const login = (email: string, password: string) => request<{ user: User }>('/api/auth/login', post({ email, password }));
+export const logout = () => request<void>('/api/auth/logout', { method: 'POST' });
+export const getMe = () => request<{ user: User }>('/api/auth/me');
 
-export async function getDocument(id: string) {
-  return request<{ document: Document; workspace: Workspace | null; pipeline: PipelineStage[] }>(`/api/documents/${id}`);
-}
+export const getDashboard = () => request<DashboardData>('/api/dashboard');
 
-export async function searchDocuments(query: string, mode: SearchMode) {
-  return request<{ query: string; mode: SearchMode; results: SearchResult[] }>(`/api/search?q=${encodeURIComponent(query)}&mode=${mode}`);
-}
-
-export async function askQuestion(question: string) {
-  return request<{ query: string; result: QAQuery; history: QAQuery[] }>(`/api/qa?q=${encodeURIComponent(question)}`);
-}
-
-export async function getWorkspaces() {
-  return request<Workspace[]>('/api/workspaces');
-}
-
-export async function getWorkspace(id: string) {
-  return request<{ workspace: Workspace; documents: Document[]; queries: QAQuery[]; activityLog: ActivityLogEntry[] }>(`/api/workspaces/${id}`);
-}
-
-export async function getKnowledgeGraph() {
-  return request<{ nodes: KnowledgeNode[]; edges: KnowledgeEdge[] }>('/api/knowledge-graph');
-}
-
-export async function getComparison() {
-  return request<ComparisonResult>('/api/compare');
-}
-
-export async function getReports() {
-  return request<Report[]>('/api/reports');
-}
-
-export async function getAdminMetrics() {
-  return request<{ adminMetrics: AdminMetrics; retrievalMetrics: RetrievalMetrics; queryVolumeData: { date: string; queries: number }[]; embeddingCostData: { date: string; cost: number }[]; latencyDistribution: { range: string; count: number }[] }>('/api/admin/metrics');
-}
-
-export async function getObservabilityTraces() {
-  return request<{ traces: ObservabilityTrace[]; retrievalMetrics: RetrievalMetrics }>('/api/observability/traces');
-}
-
-export async function createWorkspace(name: string, description: string = '') {
-  return request<Workspace>('/api/workspaces', {
-    method: 'POST',
-    body: JSON.stringify({ name, description }),
-  });
-}
-
-export async function uploadDocument(file: File, workspaceId: string) {
+export const getDocuments = () => request<Document[]>('/api/documents');
+export const getDocument = (id: string) =>
+  request<{ document: Document; workspace: Workspace; pipeline: PipelineStage[] }>(`/api/documents/${encodeURIComponent(id)}`);
+export const deleteDocument = (id: string) => request<void>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export function uploadDocument(file: File, workspaceId: string) {
   const formData = new FormData();
-  formData.append('file', file);
   formData.append('workspaceId', workspaceId);
-
-  const response = await fetch(`${apiBase}/api/documents/upload`, {
-    method: 'POST',
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.details || errorData.error || `Upload failed: ${response.status}`);
-  }
-
-  return response.json();
+  formData.append('file', file);
+  return request<{ document: Document }>('/api/documents/upload', { method: 'POST', body: formData });
 }
 
-export async function login(email: string, password: string) {
-  return request<{ user: { id: string; email: string; name: string; avatar?: string; role: string; createdAt: string }; token: string; fallbackToken: string; sessionId: string }>('/api/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({ email, password }),
-  });
-}
+export const getWorkspaces = () => request<Workspace[]>('/api/workspaces');
+export const getWorkspace = (id: string) => request<WorkspaceDetail>(`/api/workspaces/${encodeURIComponent(id)}`);
+export const createWorkspace = (name: string, description = '') => request<Workspace>('/api/workspaces', post({ name, description }));
+
+export const searchDocuments = (query: string) =>
+  request<{ query: string; results: SearchHit[] }>(`/api/search?q=${encodeURIComponent(query)}`);
+export const askQuestion = (question: string) => request<{ result: QAQuery }>('/api/qa', post({ question }));
+export const getQuestionHistory = () => request<QAQuery[]>('/api/qa/history');

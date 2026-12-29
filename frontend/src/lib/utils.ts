@@ -94,7 +94,7 @@ export function getReportTypeLabel(type: ReportType): string {
 
 export function truncate(text: string, maxLength: number): string {
   if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength).trimEnd() + 'â€¦';
+  return text.slice(0, maxLength).trimEnd() + '…';
 }
 
 export function getInitials(name: string): string {
