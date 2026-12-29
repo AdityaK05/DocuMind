@@ -1,0 +1,13 @@
+{
+  "name": "documind-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DocuMind build acceptance tests",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright-core": "^1.66.1"
+  }
+}

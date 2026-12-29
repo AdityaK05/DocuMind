@@ -1,0 +1,4 @@
+Retrieval notes
+
+The service splits each document into chunks of one thousand characters with one hundred characters of overlap.
+Every chunk is stored with its embedding so that search can rank passages by similarity.
