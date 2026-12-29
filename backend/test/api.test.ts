@@ -33,7 +33,7 @@ let bobWorkspace: string;
 let documentId: string;
 let realModel = true;
 
-// Word-hashing stand-in, used only when the real model cannot be downloaded.
+// Word-hashing stand-in, used only when the real model cannot be downloaded and REQUIRE_REAL_MODEL is not 1.
 const fakeEmbeddings = async (texts: string[]) =>
   texts.map((text) => {
     const vector: number[] = new Array(384).fill(0);
@@ -49,6 +49,7 @@ async function loadEmbedder() {
   try {
     await (require(path) as typeof import('../src/services/huggingface')).generateEmbeddings(['probe']);
   } catch (error) {
+    if (process.env.REQUIRE_REAL_MODEL === '1') throw error;
     if ((error as { cause?: Error }).cause?.message !== 'fetch failed') throw error;
     realModel = false;
     require.cache[path]!.exports = { generateEmbeddings: fakeEmbeddings };
