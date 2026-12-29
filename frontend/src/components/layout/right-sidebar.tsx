@@ -70,10 +70,12 @@ export function RightSidebar() {
                 { label: "Indexed chunks", value: data.metrics.vectorChunks, icon: Database, color: "bg-[#FFF2F0] text-[#EE5D50]" },
               ].map((metric) => (
                 <div key={metric.label} className="flex items-center gap-3">
-                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${metric.color}`}>
-                    <metric.icon size={16} aria-hidden="true" />
-                  </span>
-                  <dt className="flex-1 text-sm font-bold text-[#2B3674]">{metric.label}</dt>
+                  <dt className="flex flex-1 items-center gap-3 text-sm font-bold text-[#2B3674]">
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center ${metric.color}`}>
+                      <metric.icon size={16} aria-hidden="true" />
+                    </span>
+                    {metric.label}
+                  </dt>
                   <dd className="text-sm font-bold text-[#2B3674]">{formatNumber(metric.value)}</dd>
                 </div>
               ))}

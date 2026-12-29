@@ -93,7 +93,7 @@ export function Sidebar() {
                   "flex items-center gap-4 px-4 py-3 rounded-xl transition-colors duration-200 relative group",
                   isActive 
                     ? "bg-white text-[#4318FF] font-semibold" 
-                    : "text-[#A3AED0] hover:bg-[#F4F7FE] hover:text-[#2B3674]"
+                    : "text-muted-foreground hover:bg-[#F4F7FE] hover:text-[#2B3674]"
                 )}
               >
                 {isActive && (

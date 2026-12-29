@@ -16,10 +16,13 @@
   --color-secondary: #F4F7FE;
   --color-secondary-foreground: #4318FF;
   --color-muted: #F4F7FE;
-  --color-muted-foreground: #A3AED0;
+  /* Text and button shades are dark enough for WCAG AA on the tinted backgrounds. */
+  --color-muted-foreground: #5E6A94;
+  --color-slate-400: #5F708A;
+  --color-slate-500: #56667E;
   --color-accent: #4318FF;
   --color-accent-foreground: #FFFFFF;
-  --color-destructive: #EE5D50;
+  --color-destructive: #C7392D;
   --color-destructive-foreground: #FFFFFF;
   --color-border: #E9EDF7;
   --color-input: #E9EDF7;

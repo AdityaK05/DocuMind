@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { MotionProvider } from "@/components/layout/motion-provider";
@@ -17,11 +18,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Prerendered HTML cannot carry the per-request CSP nonce.
+  await connection();
+
   return (
     <html lang="en" className={cn("font-sans", inter.variable)}>
       <body className="min-h-screen bg-background font-sans antialiased">

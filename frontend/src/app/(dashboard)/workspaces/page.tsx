@@ -123,7 +123,7 @@ export default function WorkspacesPage() {
             {isCreating ? "Creating..." : "Create Workspace"}
           </button>
           {createError && (
-            <p role="alert" className="mt-3 text-center text-sm text-[#EE5D50]">
+            <p role="alert" className="mt-3 text-center text-sm text-destructive">
               {createError}
             </p>
           )}

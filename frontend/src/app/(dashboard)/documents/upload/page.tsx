@@ -183,7 +183,7 @@ export default function UploadPage() {
                   type="button"
                   onClick={() => upload(pending)}
                   disabled={isUploading || !workspaceId}
-                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-blue-500 text-white text-[12.5px] font-medium hover:bg-blue-600 transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-blue-600 text-white text-[12.5px] font-medium hover:bg-blue-700 transition-colors disabled:opacity-60"
                 >
                   {isUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
                   {isUploading ? "Uploading..." : `Upload ${pending.length} ${pending.length === 1 ? "file" : "files"}`}

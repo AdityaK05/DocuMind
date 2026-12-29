@@ -29,7 +29,7 @@ export function LogoutButton({ className }: { className?: string }) {
       onClick={handleLogout}
       disabled={isPending}
       className={cn(
-        "flex min-h-11 items-center justify-between gap-3 text-sm font-semibold text-[#2B3674] transition-colors hover:text-[#EE5D50] disabled:opacity-50",
+        "flex min-h-11 items-center justify-between gap-3 text-sm font-semibold text-[#2B3674] transition-colors hover:text-destructive disabled:opacity-50",
         className,
       )}
     >

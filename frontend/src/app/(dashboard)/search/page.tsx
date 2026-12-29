@@ -35,7 +35,7 @@ function SearchContent() {
         <h1 className="text-xl font-semibold text-[#2B3674] tracking-tight">
           Search
         </h1>
-        <p className="text-sm text-[#A3AED0] mt-0.5">
+        <p className="text-sm text-muted-foreground mt-0.5">
           Semantic search across your indexed documents
         </p>
       </div>

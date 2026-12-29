@@ -59,12 +59,12 @@ export function getDocTypeLabel(type: DocumentType): string {
 
 export function getStatusColor(status: DocumentStatus | PipelineStageStatus): string {
   const colors: Record<string, string> = {
-    pending: 'text-amber-600 bg-amber-50 border-amber-200',
+    pending: 'text-amber-700 bg-amber-50 border-amber-200',
     processing: 'text-blue-600 bg-blue-50 border-blue-200',
     running: 'text-blue-600 bg-blue-50 border-blue-200',
-    indexed: 'text-emerald-600 bg-emerald-50 border-emerald-200',
-    completed: 'text-emerald-600 bg-emerald-50 border-emerald-200',
-    failed: 'text-red-600 bg-red-50 border-red-200',
+    indexed: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    completed: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+    failed: 'text-red-700 bg-red-50 border-red-200',
     archived: 'text-slate-500 bg-slate-50 border-slate-200',
     skipped: 'text-slate-400 bg-slate-50 border-slate-200',
   };

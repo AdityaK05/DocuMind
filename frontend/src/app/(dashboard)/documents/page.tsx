@@ -160,7 +160,7 @@ function DocumentsView() {
               <Filter size={13} />
               Filters
               {filterCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-blue-500 text-white text-[10px] flex items-center justify-center">
+                <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center">
                   {filterCount}
                 </span>
               )}

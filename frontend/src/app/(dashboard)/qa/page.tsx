@@ -86,7 +86,7 @@ export default function QAPage() {
         <h1 className="text-xl font-semibold text-[#2B3674] tracking-tight">
           Question & Answer
         </h1>
-        <p className="text-sm text-[#A3AED0] mt-0.5">
+        <p className="text-sm text-muted-foreground mt-0.5">
           Ask questions about your documents and get answers with citations
         </p>
       </div>
@@ -120,7 +120,7 @@ export default function QAPage() {
       </form>
 
       {askError && (
-        <p role="alert" className="text-sm font-medium text-[#EE5D50]">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {askError}
         </p>
       )}

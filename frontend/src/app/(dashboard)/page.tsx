@@ -34,7 +34,7 @@ const subscribeToNothing = () => () => {};
 const formatToday = () =>
   new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", weekday: "long" });
 
-const moreLinkClass = "text-sm font-semibold text-[#A3AED0] flex items-center gap-1 hover:text-[#4318FF]";
+const moreLinkClass = "text-sm font-semibold text-muted-foreground flex items-center gap-1 hover:text-[#4318FF]";
 
 function QuickUpload({ workspaces, onUploaded }: { workspaces?: Workspace[]; onUploaded: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,7 +42,7 @@ function QuickUpload({ workspaces, onUploaded }: { workspaces?: Workspace[]; onU
   const [isUploading, setIsUploading] = useState(false);
   const workspaceId = workspaces?.find((w) => w.id === choice)?.id ?? workspaces?.[0]?.id;
   const buttonClass =
-    "flex items-center gap-2 h-10 px-5 rounded-2xl bg-[#EE5D50] text-white shadow-sm font-semibold hover:bg-[#d94f43] transition-colors disabled:opacity-70";
+    "flex items-center gap-2 h-10 px-5 rounded-2xl bg-destructive text-white shadow-sm font-semibold hover:bg-[#B23227] transition-colors disabled:opacity-70";
 
   if (workspaces?.length === 0) {
     return (
@@ -127,7 +127,7 @@ function ActivityChart({ days }: { days: DashboardData["queryActivity"] }) {
   return (
     <>
       <div aria-hidden="true" className="flex gap-3 pt-2">
-        <div className="flex h-40 flex-col justify-between text-right text-[11px] font-semibold text-[#A3AED0] tabular-nums">
+        <div className="flex h-40 flex-col justify-between text-right text-[11px] font-semibold text-muted-foreground tabular-nums">
           {steps.map((step) => (
             <span key={step} className="h-0 leading-[0]">
               {(top / 4) * step}
@@ -161,7 +161,7 @@ function ActivityChart({ days }: { days: DashboardData["queryActivity"] }) {
                     className="w-2.5 rounded-t-full bg-[#EE5D50]"
                   />
                 </div>
-                <span className="text-[11px] font-semibold text-[#A3AED0]">
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   {formatDay(day.date, { weekday: "short" })}
                 </span>
               </div>
@@ -193,10 +193,10 @@ function ActivityChart({ days }: { days: DashboardData["queryActivity"] }) {
       </div>
 
       <div className="flex justify-center gap-6 mt-6">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#A3AED0]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <span className="w-2 h-2 rounded-full bg-[#EE5D50]" /> Uploads
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#A3AED0]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <span className="w-2 h-2 rounded-full bg-[#4318FF]" /> Queries
         </div>
       </div>
@@ -225,7 +225,7 @@ export default function DashboardPage() {
       {/* Top Header */}
       <motion.div variants={cardVariants} className="flex flex-wrap justify-between items-center gap-4">
         <h1 className="text-2xl font-bold text-[#2B3674]">Dashboard</h1>
-        <div className="flex flex-wrap items-center gap-4 text-[#A3AED0] text-sm font-medium">
+        <div className="flex flex-wrap items-center gap-4 text-muted-foreground text-sm font-medium">
           <span>{today}</span>
           <QuickUpload workspaces={workspaces.data} onUploaded={reload} />
           <motion.div whileHover={{ scale: 1.1, rotate: 10 }} whileTap={{ scale: 0.9 }}>
@@ -374,7 +374,7 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {workspaces.data?.slice(0, 3).map((ws, i) => {
-            const bgs = ["bg-[#4318FF]", "bg-[#8997F4]", "bg-[#EE5D50]"];
+            const bgs = ["bg-[#4318FF]", "bg-[#5B68C9]", "bg-destructive"];
             return (
               <motion.div
                 key={ws.id}
@@ -393,7 +393,7 @@ export default function DashboardPage() {
                     </div>
                     <ArrowRight size={16} className="opacity-70" />
                   </div>
-                  <div className="text-sm font-medium opacity-80 mb-1">
+                  <div className="text-sm font-medium mb-1">
                     {ws.documentCount} {ws.documentCount === 1 ? "Document" : "Documents"}
                   </div>
                   <div className="text-xl font-bold break-words">{ws.name}</div>
