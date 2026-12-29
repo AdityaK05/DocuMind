@@ -1,45 +1,69 @@
-import express from 'express';
+import 'dotenv/config';
+import { randomUUID } from 'crypto';
+import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import dotenv from 'dotenv';
+import { frontendOrigin } from './config';
+import { HttpError } from './http';
 import router from './routes';
+import { pineconeEnabled } from './services/pinecone';
 
-dotenv.config();
-
-const app = express();
+export const app = express();
 const PORT = Number(process.env.PORT || 3001);
+const origin = frontendOrigin();
 
 app.use(helmet());
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-  credentials: true,
-}));
-app.use(morgan('combined'));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(cors({ origin, credentials: true }));
+app.use(morgan('combined', { skip: () => process.env.NODE_ENV === 'test' }));
+app.use((req, res, next) => {
+  const from = req.get('origin');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && from !== undefined && from !== origin) {
+    res.status(403).json({ error: 'Request blocked: it came from an untrusted origin. Use the DocuMind web app.' });
+    return;
+  }
+  next();
+});
+app.use(express.json({ limit: '100kb' }));
 app.use('/api', router);
 
-app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('[Error]', err.message);
-  console.error(err.stack);
+app.use((_req, res) => {
+  res.status(404).json({ error: 'That endpoint does not exist. Check the URL and method.' });
+});
 
-  res.status(500).json({
-    error: 'Internal Server Error',
-    message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong',
+const handleError: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) return next(err);
+
+  // Body parser errors carry the raw body, so they are answered without being logged.
+  if (err.type === 'entity.too.large') {
+    res.status(413).json({ error: 'The request body is too large. Send less than 100 KB.' });
+    return;
+  }
+  if (!(err instanceof HttpError) && err.status >= 400 && err.status < 500) {
+    res.status(err.status).json({ error: 'The request could not be parsed. Send valid JSON and a valid URL.' });
+    return;
+  }
+
+  const status = err instanceof HttpError ? err.status : 500;
+  const error = err instanceof HttpError
+    ? err.message
+    : 'Something went wrong on the server. Try again; if it keeps happening, check the server logs for this request ID.';
+  if (status < 500 || status === 503) {
+    res.status(status).json({ error });
+    return;
+  }
+  const requestId = randomUUID();
+  console.error(`[Error] ${requestId}`, err);
+  res.status(status).json({ error, requestId });
+};
+app.use(handleError);
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`[DocuMind API] Server running on http://localhost:${PORT}`);
+    console.log(`[DocuMind API] Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`[DocuMind API] Vector store: ${pineconeEnabled() ? 'Pinecone' : 'local SQLite'}`);
   });
-});
-
-app.use((_req: express.Request, res: express.Response) => {
-  res.status(404).json({
-    error: 'Not Found',
-    message: 'The requested endpoint does not exist',
-  });
-});
-
-app.listen(PORT, () => {
-  console.log(`[DocuMind API] Server running on http://localhost:${PORT}`);
-  console.log(`[DocuMind API] Environment: ${process.env.NODE_ENV || 'development'}`);
-});
+}
 
 export default app;

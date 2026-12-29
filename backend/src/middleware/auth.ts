@@ -1,5 +1,6 @@
-import { Request, Response, NextFunction } from 'express';
+import { Request, Response, NextFunction, type CookieOptions } from 'express';
 import jwt from 'jsonwebtoken';
+import { setting } from '../config';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
@@ -9,27 +10,40 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-export function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
-  const authHeader = req.headers.authorization;
+export const SESSION_COOKIE = 'dm_session';
+export const SESSION_MS = 24 * 60 * 60 * 1000;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Authentication required' });
+export const sessionCookie = (): CookieOptions => ({
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+});
+
+const configuredSecret = setting('JWT_SECRET');
+if (!configuredSecret) {
+  throw new Error('JWT_SECRET is not set. Add a long random value to backend/.env and restart the server.');
+}
+const JWT_SECRET: string = configuredSecret;
+
+export function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const prefix = `${SESSION_COOKIE}=`;
+  const token = req.headers.cookie
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length);
+
+  if (!token) {
+    res.status(401).json({ error: 'Authentication required. Sign in and try again.' });
     return;
   }
 
-  const token = authHeader.split(' ')[1];
-
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev-secret') as {
-      id: string;
-      email: string;
-      role: string;
-    };
-
-    req.user = decoded;
+    req.user = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as AuthenticatedRequest['user'];
     next();
   } catch {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    res.status(401).json({ error: 'Your session is invalid or has expired. Sign in again.' });
   }
 }
 
@@ -52,15 +66,7 @@ export function requireRole(...roles: string[]) {
 export function generateToken(user: { id: string; email: string; role: string }): string {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
-    process.env.JWT_SECRET || 'dev-secret',
-    { expiresIn: '24h' }
-  );
-}
-
-export function generateRefreshToken(user: { id: string }): string {
-  return jwt.sign(
-    { id: user.id },
-    process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret',
-    { expiresIn: '7d' }
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: SESSION_MS / 1000 }
   );
 }

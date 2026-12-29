@@ -1,21 +1,24 @@
 import { Pinecone } from '@pinecone-database/pinecone';
+import { setting } from '../config';
 
-const pc = new Pinecone({
-  apiKey: process.env.PINECONE_API_KEY || '',
-});
+let client: Pinecone | undefined;
 
-const indexName = process.env.PINECONE_INDEX_NAME || 'documind';
+export const pineconeEnabled = () => Boolean(setting('PINECONE_API_KEY'));
 
-export async function upsertDocumentChunks(documentId: string, chunks: { id: string; embedding: number[]; text: string; pageNumber?: number }[]) {
-  const index = pc.Index(indexName);
-  
+function getIndex() {
+  client ??= new Pinecone({ apiKey: setting('PINECONE_API_KEY')! });
+  return client.Index(setting('PINECONE_INDEX_NAME') ?? 'documind');
+}
+
+export async function upsertDocumentChunks(documentId: string, chunks: { id: string; embedding: number[]; text: string }[]) {
+  const index = getIndex();
+
   const vectors = chunks.map(chunk => ({
     id: chunk.id,
     values: chunk.embedding,
     metadata: {
       documentId,
       text: chunk.text,
-      pageNumber: chunk.pageNumber || 1,
     }
   }));
 
@@ -26,20 +29,19 @@ export async function upsertDocumentChunks(documentId: string, chunks: { id: str
   }
 }
 
-export async function searchSimilarChunks(embedding: number[], topK: number = 5) {
-  const index = pc.Index(indexName);
-  
-  const response = await index.query({
+export async function searchSimilarChunks(embedding: number[], topK: number, documentIds: string[]) {
+  const response = await getIndex().query({
     vector: embedding,
     topK,
-    includeMetadata: true,
+    filter: { documentId: { $in: documentIds } },
   });
 
-  return response.matches.map(match => ({
-    id: match.id,
-    score: match.score || 0,
-    text: match.metadata?.text as string || '',
-    documentId: match.metadata?.documentId as string || '',
-    pageNumber: match.metadata?.pageNumber as number || 1,
-  }));
+  return response.matches.map(match => ({ id: match.id, score: match.score || 0 }));
+}
+
+export async function deleteDocumentChunks(ids: string[]) {
+  const index = getIndex();
+  for (let i = 0; i < ids.length; i += 1000) {
+    await index.deleteMany({ ids: ids.slice(i, i + 1000) });
+  }
 }
