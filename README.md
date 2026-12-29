@@ -109,19 +109,34 @@ cd backend
 npm install
 ```
 
-Create a `.env` file in the `backend/` folder (you can copy `.env.example`):
+Create a `.env` file in the `backend/` folder by copying `.env.example`, then set:
 ```env
 PORT=3001
+FRONTEND_URL=http://localhost:3000
+DATABASE_URL="file:./dev.db"
+JWT_SECRET=a_long_random_string
+GROQ_API_KEY=your_groq_api_key_here
+# Optional: without it, vectors are searched in the local SQLite database
 PINECONE_API_KEY=your_pinecone_api_key_here
 PINECONE_INDEX_NAME=documind
-GROQ_API_KEY=your_groq_api_key_here
 ```
-> **⚠️ CRITICAL PINECONE SETUP:** You must create a Pinecone Index named exactly `documind` with a dimension size of **384** (cosine metric). This is strictly required to match our local Xenova embedding model.
+> **Pinecone setup:** if you use Pinecone, the index needs a dimension of **384** (cosine metric) to match the local Xenova embedding model.
+
+Create the database and your first account (PowerShell shown; the password needs at least 12 characters):
+```powershell
+npx prisma db push
+$env:DOCUMIND_USER_EMAIL="you@example.com"
+$env:DOCUMIND_USER_PASSWORD="choose-a-long-password"
+$env:DOCUMIND_USER_NAME="Your Name"
+npm run user:create
+```
 
 Start the backend server:
 ```bash
 npm run dev
 ```
+
+> **Behind a TLS-inspecting proxy:** the embedding model is downloaded from huggingface.co on first use. Set `NODE_EXTRA_CA_CERTS` to your proxy's root certificate (in the shell, not in `.env`) before starting.
 
 ### 4. Setup the Frontend
 Open a second terminal window:
@@ -131,7 +146,7 @@ npm install
 npm run dev
 ```
 
-Go to `http://localhost:3000` in your browser. Welcome to DocuMind! 🎉
+Go to `http://localhost:3000` and sign in with the account you created. If the backend runs elsewhere, set `NEXT_PUBLIC_API_URL` before starting or building the frontend.
 
 ---
 
