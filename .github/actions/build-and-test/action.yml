@@ -1,0 +1,68 @@
+name: Build and test
+description: Install, typecheck, lint, build and test the backend and frontend. Requires a checkout.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: |
+          backend/package-lock.json
+          frontend/package-lock.json
+
+    - name: Download embedding model
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: embedding-model
+        path: model-cache
+
+    - name: Backend install
+      shell: bash
+      working-directory: backend
+      run: |
+        npm ci
+        npx prisma generate
+
+    - name: Backend typecheck
+      shell: bash
+      working-directory: backend
+      run: npm run typecheck
+
+    - name: Backend build
+      shell: bash
+      working-directory: backend
+      run: npm run build
+
+    - name: Frontend install
+      shell: bash
+      working-directory: frontend
+      run: npm ci
+
+    - name: Frontend typecheck
+      shell: bash
+      working-directory: frontend
+      run: |
+        npx next typegen
+        npx tsc --noEmit
+
+    - name: Frontend lint
+      shell: bash
+      working-directory: frontend
+      run: npm run lint
+
+    - name: Frontend build
+      shell: bash
+      working-directory: frontend
+      env:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+      run: npm run build
+
+    - name: Backend tests
+      shell: bash
+      working-directory: backend
+      env:
+        MODEL_CACHE_DIR: ${{ github.workspace }}/model-cache
+        REQUIRE_REAL_MODEL: '1'
+      run: npm test

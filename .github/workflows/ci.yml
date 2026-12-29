@@ -1,0 +1,400 @@
+name: DocuMind CI
+
+on:
+  push:
+    branches: [main, 'fix/**', 'feature/**']
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  generate-build-id:
+    name: Generate Build ID
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build_id: ${{ steps.id.outputs.build_id }}
+    steps:
+      - id: id
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          build_id="$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER}-${HEAD_SHA:0:7}"
+          echo "build_id=$build_id" >> "$GITHUB_OUTPUT"
+          echo "Build ID: $build_id"
+
+  resolve-branch:
+    name: Resolve Branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      branch: ${{ steps.branch.outputs.branch }}
+    steps:
+      - id: branch
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Branch: $BRANCH"
+
+  prepare-artifacts:
+    name: Prepare Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Restore embedding model cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: model-cache
+          key: embedding-model-${{ runner.os }}-${{ hashFiles('backend/src/services/huggingface.ts', 'backend/package-lock.json') }}
+
+      - name: Backend install
+        working-directory: backend
+        run: npm ci
+
+      - name: Download embedding model
+        working-directory: backend
+        env:
+          MODEL_CACHE_DIR: ${{ github.workspace }}/model-cache
+        run: npm run model:download
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: embedding-model
+          path: model-cache
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  windows-build:
+    name: Windows Build
+    needs: [generate-build-id, resolve-branch, prepare-artifacts]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-and-test
+
+  linux-build:
+    name: Linux Build
+    needs: [generate-build-id, resolve-branch, prepare-artifacts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-and-test
+
+      # A tarball keeps the hidden files and symlinks that upload-artifact would drop or flatten.
+      - name: Archive build outputs
+        run: |
+          tar -czf linux-build-outputs.tar.gz --exclude=frontend/.next/cache \
+            backend/dist backend/prisma/schema.prisma backend/scripts \
+            backend/package.json backend/package-lock.json backend/.env.example \
+            frontend/.next frontend/public \
+            frontend/package.json frontend/package-lock.json frontend/next.config.ts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-build-${{ needs.generate-build-id.outputs.build_id }}
+          path: linux-build-outputs.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  macos-build:
+    name: macOS Build
+    needs: [generate-build-id, resolve-branch, prepare-artifacts]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build-and-test
+
+  show-code-commits:
+    name: Show Code Commits
+    needs: [generate-build-id, resolve-branch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 20
+
+      - name: List recent commits
+        run: |
+          # Commit text is untrusted: break up '##[' so the runner cannot read it as a command.
+          commits=$(git log --no-merges -n 15 --date=short --pretty='format:%h %ad %an: %s' | tr -d '\r' | sed 's/##\[/## [/g; s/^/    /')
+          printf '%s\n' "$commits"
+          printf '## Recent commits\n\n%s\n' "$commits" >> "$GITHUB_STEP_SUMMARY"
+
+  build-run-summary:
+    name: Build Run Summary
+    needs: [generate-build-id, resolve-branch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write run summary
+        env:
+          BUILD_ID: ${{ needs.generate-build-id.outputs.build_id }}
+          BRANCH: ${{ needs.resolve-branch.outputs.branch }}
+        run: |
+          {
+            printf '## Build run summary\n\n'
+            printf '    %-10s %s\n' \
+              'Build ID' "$BUILD_ID" \
+              'Branch' "$BRANCH" \
+              'Commit' "$GITHUB_SHA" \
+              'Trigger' "$GITHUB_EVENT_NAME" \
+              'Actor' "$GITHUB_ACTOR" \
+              'Run' "$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  package:
+    name: Package
+    needs: [generate-build-id, windows-build, linux-build, macos-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BUILD_ID: ${{ needs.generate-build-id.outputs.build_id }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-build-${{ env.BUILD_ID }}
+
+      - name: Assemble release tarball
+        run: |
+          mkdir package
+          tar -xzf linux-build-outputs.tar.gz -C package
+          for path in \
+            backend/dist/index.js backend/prisma/schema.prisma backend/scripts \
+            backend/package.json backend/package-lock.json backend/.env.example \
+            frontend/.next/BUILD_ID frontend/public \
+            frontend/package.json frontend/package-lock.json frontend/next.config.ts
+          do
+            [ -e "package/$path" ] || { echo "::error::Missing from build outputs: $path"; exit 1; }
+          done
+          printf 'build=%s\ncommit=%s\n' "$BUILD_ID" "$GITHUB_SHA" > package/BUILD_INFO
+          tar -czf "documind-$BUILD_ID.tar.gz" -C package backend frontend BUILD_INFO
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documind-${{ env.BUILD_ID }}
+          path: documind-${{ env.BUILD_ID }}.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+
+  bat-tests:
+    name: BAT Tests
+    needs: [generate-build-id, prepare-artifacts, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUILD_ID: ${{ needs.generate-build-id.outputs.build_id }}
+    steps:
+      # Only e2e/ comes from the repository, so backend/ and frontend/ are exactly what was packaged.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: e2e
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: documind-${{ env.BUILD_ID }}
+          path: ${{ runner.temp }}/package
+
+      - name: Extract package
+        run: tar -xzf "$RUNNER_TEMP/package/documind-$BUILD_ID.tar.gz"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            e2e/package-lock.json
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: embedding-model
+          path: model-cache
+
+      - name: Install packaged backend
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+
+      - name: Install packaged frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run end-to-end tests
+        working-directory: e2e
+        env:
+          E2E_API_PORT: '3001'
+          E2E_WEB_PORT: '3000'
+          E2E_REQUIRE_REAL_MODEL: '1'
+          MODEL_CACHE_DIR: ${{ github.workspace }}/model-cache
+        run: |
+          npm ci
+          npm test
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-screenshots-${{ env.BUILD_ID }}
+          path: e2e/screenshots/
+          retention-days: 14
+          overwrite: true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-logs-${{ env.BUILD_ID }}
+          path: e2e/logs/
+          retention-days: 14
+          overwrite: true
+
+  security-audit:
+    name: Security Audit
+    needs: [package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Audit backend dependencies
+        working-directory: backend
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit frontend dependencies
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Scan tracked files for secrets
+        if: ${{ !cancelled() }}
+        run: |
+          # List file names only, so a matched secret never reaches the log.
+          status=0
+          files=$(git grep -IlE \
+            -e 'gsk_[A-Za-z0-9]{40,}' \
+            -e 'hf_[A-Za-z0-9]{30,}' \
+            -e 'pcsk_[A-Za-z0-9]+_[A-Za-z0-9]{40,}' \
+            -e '-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----') || status=$?
+          case "$status" in
+            0)
+              echo "::error::Possible secrets found in tracked files"
+              printf '%s\n' "$files" | sed 's/^/- /'
+              exit 1
+              ;;
+            1) echo "No secrets found." ;;
+            *) exit "$status" ;;
+          esac
+
+  notify-teams-on-failure:
+    name: Notify Teams on Failure
+    needs:
+      - generate-build-id
+      - resolve-branch
+      - prepare-artifacts
+      - windows-build
+      - linux-build
+      - macos-build
+      - show-code-commits
+      - build-run-summary
+      - package
+      - bat-tests
+      - security-audit
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Post to Teams
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          BUILD_ID: ${{ needs.generate-build-id.outputs.build_id }}
+          BRANCH: ${{ needs.resolve-branch.outputs.branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TEAMS_WEBHOOK_URL" ]; then
+            echo "::warning::TEAMS_WEBHOOK_URL is not configured, so no Teams notification was sent."
+            exit 0
+          fi
+          failed=$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<< "$NEEDS_JSON")
+          payload=$(jq -n \
+            --arg build "${BUILD_ID:-unknown}" \
+            --arg branch "${BRANCH:-unknown}" \
+            --arg failed "$failed" \
+            --arg url "$RUN_URL" \
+            '{
+              type: "message",
+              attachments: [{
+                contentType: "application/vnd.microsoft.card.adaptive",
+                content: {
+                  type: "AdaptiveCard",
+                  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                  version: "1.4",
+                  body: [
+                    { type: "TextBlock", text: "DocuMind CI failed", weight: "Bolder", size: "Medium" },
+                    { type: "FactSet", facts: [
+                      { title: "Build", value: $build },
+                      { title: "Branch", value: $branch },
+                      { title: "Failed jobs", value: $failed }
+                    ] }
+                  ],
+                  actions: [{ type: "Action.OpenUrl", title: "View run", url: $url }]
+                }
+              }]
+            }')
+          code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 \
+            -H 'Content-Type: application/json' --data-binary "$payload" "$TEAMS_WEBHOOK_URL") || true
+          case "$code" in
+            2??) echo "Teams notified." ;;
+            *) echo "::warning::Teams notification failed (HTTP $code)." ;;
+          esac
